@@ -25,6 +25,8 @@ data class ParsedTransactionResult(
     val readFailed: Boolean = false,
     /** The AI couldn't be reached, so this came from matching words on the phone: worth a check. */
     val guessedOnPhone: Boolean = false,
+    /** Who paid, as read: null means me, "" means the line says someone else did but not who. */
+    val payer: String? = null,
 )
 
 data class SplitWithShares(
