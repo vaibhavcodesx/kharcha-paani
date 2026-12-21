@@ -187,8 +187,15 @@ object AiParse {
 
     private val DIGIT_GROUPING = Regex("""(?<=\d),(?=\d)""")
     private val SHORTHAND = Regex("""(\d+(?:\.\d+)?)\s*(k|lakh|lac|sau|hazaar|hazar|hajar|thousand)(?![\p{L}])""", RegexOption.IGNORE_CASE)
-    /** "dedh sau" (150) and "dhai sau" (250): said, not written with a digit. */
-    private val SAID_HUNDREDS = Regex("""\b(dedh|dhai)\s+sau\b""", RegexOption.IGNORE_CASE)
+    /** "do sau" (200), "dedh sau" (150), "paanch hazaar": said, not written with a digit. */
+    private val SAID = Regex(
+        """\b(ek|do|teen|char|chaar|paanch|panch|chhe|chhah|saat|aath|nau|das|dedh|dhai)\s+(sau|hazaar|hazar|hajar|thousand)\b""",
+        RegexOption.IGNORE_CASE,
+    )
+    private val SAID_VALUE = mapOf(
+        "ek" to 1.0, "do" to 2.0, "teen" to 3.0, "char" to 4.0, "chaar" to 4.0, "paanch" to 5.0, "panch" to 5.0, "chhe" to 6.0,
+        "chhah" to 6.0, "saat" to 7.0, "aath" to 8.0, "nau" to 9.0, "das" to 10.0, "dedh" to 1.5, "dhai" to 2.5,
+    )
     private val WITH_CURRENCY = Regex("""(?:₹|\brs\.?|\binr)\s*(\d+(?:\.\d{1,2})?)""", RegexOption.IGNORE_CASE)
     private val ANY_NUMBER = Regex("""(?<![\d.])(\d+(?:\.\d{1,2})?)(?![\d])""")
 
@@ -212,7 +219,10 @@ object AiParse {
             }
             return roundPaisa(n * scale).takeIf { it > 0 }
         }
-        SAID_HUNDREDS.find(clean)?.let { return if (it.groupValues[1].equals("dedh", ignoreCase = true)) 150.0 else 250.0 }
+        SAID.find(clean)?.let { m ->
+            val scale = if (m.groupValues[2].equals("sau", ignoreCase = true)) 100.0 else 1_000.0
+            return SAID_VALUE.getValue(m.groupValues[1].lowercase(Locale.ROOT)) * scale
+        }
         WITH_CURRENCY.find(clean)?.groupValues?.get(1)?.toDoubleOrNull()?.takeIf { it > 0 }?.let { return it }
         return ANY_NUMBER.findAll(clean).mapNotNull { it.groupValues[1].toDoubleOrNull() }.filter { it > 0 }.maxOrNull()
     }
