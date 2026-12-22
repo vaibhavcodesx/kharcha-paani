@@ -38,6 +38,7 @@ import com.vaibhav.kharchapaani.ui.components.AccountAvatar
 import com.vaibhav.kharchapaani.ui.components.AnimatedRollingNumber
 import com.vaibhav.kharchapaani.ui.components.FittedMoneyText
 import com.vaibhav.kharchapaani.ui.components.pressBounce
+import com.vaibhav.kharchapaani.ui.components.rollingDigitStyle
 import com.vaibhav.kharchapaani.ui.components.wholeRupeesOf
 import com.vaibhav.kharchapaani.ui.format.Money
 import com.vaibhav.kharchapaani.ui.theme.BrandGradient
@@ -210,7 +211,8 @@ private fun HomeAmount(amount: Double, style: TextStyle, brush: Brush? = null, w
     val density = LocalDensity.current
     val textMeasurer = rememberTextMeasurer()
     val rollingWidth = remember(text, style, textMeasurer) {
-        text.sumOf { textMeasurer.measure(it.toString(), style = style).size.width }
+        val digitStyle = rollingDigitStyle(style)
+        text.sumOf { textMeasurer.measure(it.toString(), style = digitStyle).size.width }
     }
     BoxWithConstraints {
         if (density.fontScale <= 1.3f && rollingWidth <= with(density) { maxWidth.roundToPx() }) {

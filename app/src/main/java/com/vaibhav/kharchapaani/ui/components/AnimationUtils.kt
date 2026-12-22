@@ -132,6 +132,13 @@ fun Modifier.bounceClick(
         )
 }
 
+/** How [AnimatedRollingNumber] draws each character; anything measuring it must use the same. */
+internal fun rollingDigitStyle(style: TextStyle): TextStyle = style.copy(
+    // Equal-width digits, so they don't shuffle while rolling. They are wider than the default ones.
+    fontFeatureSettings = "tnum",
+    fontFamily = style.fontFamily ?: com.vaibhav.kharchapaani.ui.theme.numericFontFamily,
+)
+
 /**
  * An odometer: when the amount changes, each digit that differs rolls to its new value (up when the
  * amount grows, down when it shrinks) while unchanged digits stay still. Digits are aligned from the
@@ -158,10 +165,7 @@ fun AnimatedRollingNumber(
     val goingUp = targetValue >= lastValue.doubleValue
     LaunchedEffect(targetValue) { lastValue.doubleValue = targetValue }
 
-    val digitStyle = style.copy(
-        fontFeatureSettings = "tnum",
-        fontFamily = style.fontFamily ?: com.vaibhav.kharchapaani.ui.theme.numericFontFamily,
-    )
+    val digitStyle = rollingDigitStyle(style)
     Row(
         modifier = modifier
             .clearAndSetSemantics { contentDescription = text }
