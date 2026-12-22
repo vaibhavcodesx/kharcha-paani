@@ -1,6 +1,8 @@
 package com.vaibhav.kharchapaani.widget
 
 import android.content.Context
+import com.vaibhav.kharchapaani.data.settings.PrivacyPrefs
+import com.vaibhav.kharchapaani.widget.WidgetSummary.Companion.masked
 import com.vaibhav.kharchapaani.data.settings.BackgroundLedger
 import com.vaibhav.kharchapaani.data.repository.LedgerRepository
 import com.vaibhav.kharchapaani.domain.DailySpend
@@ -29,7 +31,8 @@ internal object WidgetData {
             val today = LocalDate.now(zone)
             val todaySpent = DailySpend.of(repository.fullTransactions.first(), YearMonth.from(today), today, zone)
                 .firstOrNull { it.date == today }?.amount ?: 0.0
-            consume(WidgetSummary.of(context, analytics.totalExpense, analytics.totalIncome, netOwedToMe, todaySpent))
+            val summary = WidgetSummary.of(context, analytics.totalExpense, analytics.totalIncome, netOwedToMe, todaySpent)
+            consume(if (PrivacyPrefs(context).hideWidgetAmounts) summary.masked(context) else summary)
         }
     }
 }

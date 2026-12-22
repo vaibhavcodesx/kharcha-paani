@@ -55,6 +55,10 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import com.vaibhav.kharchapaani.data.settings.PrivacyPrefs
+import com.vaibhav.kharchapaani.ui.lock.hasScreenLock
+import com.vaibhav.kharchapaani.ui.lock.rememberDeviceAuth
+import com.vaibhav.kharchapaani.widget.SplitFlowWidgetProvider
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -587,6 +591,7 @@ fun AccountSheetContent(
                     ),
                 )
             }
+            PrivacyRows()
             SettingRow(
                 title = stringResource(R.string.bill_photo_share_title),
                 detail = stringResource(R.string.bill_photo_share_detail),
@@ -1090,3 +1095,47 @@ private fun AccountSheetContentPreview() {
         }
     }
 }
+
+@Composable
+private fun PrivacyRows() {
+    val context = LocalContext.current
+    val privacy = remember { PrivacyPrefs(context) }
+    var locked by remember { mutableStateOf(privacy.appLock) }
+    var hidden by remember { mutableStateOf(privacy.hideWidgetAmounts) }
+    val secure = hasScreenLock(context)
+    // Changing the lock either way needs the phone's owner.
+    val confirm = rememberDeviceAuth {
+        locked = !locked
+        privacy.appLock = locked
+        privacy.appLockOffered = true
+    }
+    SettingRow(
+        title = stringResource(R.string.app_lock_setting_title),
+        detail = stringResource(if (secure) R.string.app_lock_setting_detail else R.string.app_lock_setting_no_screen_lock),
+        position = RowPosition.Middle,
+        modifier = Modifier
+            .toggleable(value = locked && secure, enabled = secure, role = Role.Switch, onValueChange = { confirm() })
+            .testTag("setting_app_lock"),
+    ) { Switch(checked = locked && secure, onCheckedChange = null, enabled = secure, colors = privacySwitchColors()) }
+    SettingRow(
+        title = stringResource(R.string.widget_hide_setting_title),
+        detail = stringResource(R.string.widget_hide_setting_detail),
+        position = RowPosition.Middle,
+        modifier = Modifier
+            .toggleable(value = hidden, role = Role.Switch, onValueChange = {
+                hidden = it
+                privacy.hideWidgetAmounts = it
+                SplitFlowWidgetProvider.notifyWidgetUpdate(context)
+            })
+            .testTag("setting_hide_widget_amounts"),
+    ) { Switch(checked = hidden, onCheckedChange = null, colors = privacySwitchColors()) }
+}
+
+@Composable
+private fun privacySwitchColors() = SwitchDefaults.colors(
+    checkedTrackColor = WarmAmberPrimary,
+    checkedThumbColor = CharcoalBg,
+    uncheckedTrackColor = CharcoalElevated,
+    uncheckedThumbColor = MutedWarmGray,
+    uncheckedBorderColor = OutlineInteractive,
+)

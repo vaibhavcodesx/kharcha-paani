@@ -1269,4 +1269,17 @@
     <string name="batch_problem_payer_group">Whoever paid isn\'t in this group.</string>
     <string name="batch_problem_person_group">Someone here isn\'t in this group.</string>
     <string name="batch_stays">Stays on this phone. Pick a group to share it.</string>
+    <string name="app_lock_prompt_title">Unlock Kharcha Paani</string>
+    <string name="app_lock_screen_title">Kharcha Paani is locked</string>
+    <string name="app_lock_unlock">Unlock</string>
+    <string name="app_lock_offer_title">Lock the app?</string>
+    <string name="app_lock_offer_body">Ask for your fingerprint or phone PIN before anyone sees your money. You can change this in Settings.</string>
+    <string name="app_lock_offer_on">Turn on</string>
+    <string name="app_lock_offer_later">Not now</string>
+    <string name="app_lock_setting_title">App lock</string>
+    <string name="app_lock_setting_detail">Ask for your fingerprint or phone PIN to open the app</string>
+    <string name="app_lock_setting_no_screen_lock">Set a screen lock on this phone to use this</string>
+    <string name="widget_hide_setting_title">Hide amounts on widgets</string>
+    <string name="widget_hide_setting_detail">Home-screen widgets show dots instead of money</string>
+    <string name="widget_hidden_balance">Amounts hidden</string>
 </resources>
