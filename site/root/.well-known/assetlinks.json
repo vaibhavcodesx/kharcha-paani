@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.vaibhav.kharchapaani",
+      "sha256_cert_fingerprints": [
+        "5F:18:B8:B9:A0:ED:32:F2:D1:F1:4A:64:E8:0E:DA:7F:F4:A0:75:DB:01:4A:47:D2:40:5E:88:63:C8:10:7F:7C"
+      ]
+    }
+  }
+]

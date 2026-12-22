@@ -102,6 +102,9 @@ us.
   Google's reviewers may see it.** The app tells you this once, before the first time anything is sent,
   and you can always type entries yourself instead: everything else works the same. You can also turn
   off AI entirely in Settings. What Gemini reads is never shown to other users.
+- **Friends by QR.** If you add someone by their QR code or friend link, our server records that the two of
+  you are friends, so either of you can add the other to a group you are in. Either of you can unlink, and
+  it is deleted with your account.
 - **Google Sign-In** confirms who you are when you sign in.
 - **Firebase Crashlytics** (Google) receives a report when the app crashes or hits a serious error:
   what went wrong in the code, the app version and the phone model and Android version. It never

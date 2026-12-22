@@ -95,6 +95,20 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="kharchapaani" android:host="join" />
+                <data android:scheme="kharchapaani" android:host="friend" />
+            </intent-filter>
+            <!--
+                The same links as web addresses (site/join.html). Opens here without asking once
+                /.well-known/assetlinks.json is published at the site's root (site/root).
+            -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="vaibhavcodesx.github.io"
+                    android:path="/kharcha-paani-site/join.html" />
             </intent-filter>
 
         </activity>

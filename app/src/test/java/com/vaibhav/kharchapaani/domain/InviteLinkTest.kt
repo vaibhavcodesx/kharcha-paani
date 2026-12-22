@@ -11,7 +11,7 @@ class InviteLinkTest {
 
     @Test
     fun `a link round-trips to its code`() {
-        assertEquals("kharchapaani://join/AB2CD3EF", InviteLink.linkFor("AB2CD3EF"))
+        assertEquals("https://vaibhavcodesx.github.io/kharcha-paani-site/join.html#AB2CD3EF", InviteLink.linkFor("AB2CD3EF"))
         assertEquals("AB2CD3EF", InviteLink.parse(InviteLink.linkFor("AB2CD3EF")))
     }
 

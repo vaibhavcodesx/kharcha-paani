@@ -65,6 +65,7 @@ class BackToHomeTest {
                 SplitFlowApp(
                     viewModel = viewModel,
                     sharedGroups = sharedGroups.controller,
+                    friends = sharedGroups.friends,
                     selfProfileId = userId,
                     authUiState = AuthUiState(authState = AuthState.SignedIn(userId = userId, email = "test@example.com", isRefreshPending = false)),
                     onRetryProfile = {},

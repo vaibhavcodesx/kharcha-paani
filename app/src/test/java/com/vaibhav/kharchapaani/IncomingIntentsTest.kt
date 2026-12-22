@@ -1,5 +1,6 @@
 package com.vaibhav.kharchapaani
 
+import com.vaibhav.kharchapaani.domain.InviteLink
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -105,6 +106,16 @@ class IncomingIntentsTest {
     fun `invite links stay open to everyone`() {
         val link = "kharchapaani://join/ABCD2345"
         assertEquals(Route.Join(link), IncomingIntents.route(Intent(Intent.ACTION_VIEW, Uri.parse(link))))
+    }
+
+    @Test
+    fun `friend links ask first, in both forms, and group web links still join`() {
+        fun route(link: String) = IncomingIntents.route(Intent(Intent.ACTION_VIEW, Uri.parse(link)))
+
+        assertEquals(Route.Friend("ABCD2345"), route("kharchapaani://friend/ABCD2345"))
+        assertEquals(Route.Friend("ABCD2345"), route(InviteLink.friendLinkFor("ABCD2345")))
+        assertEquals(Route.Join(InviteLink.linkFor("ABCD2345")), route(InviteLink.linkFor("ABCD2345")))
+        assertNull(route("https://example.com/kharcha-paani-site/join.html#f-ABCD2345"))
     }
 
     @Test

@@ -285,7 +285,7 @@ class SharedGroupsControllerTest {
 
         val current = awaitState { it.invite?.code == "ZX8WV7UT" }.invite!!
         assertEquals(listOf(group.remoteId), remote.resets)
-        assertEquals("kharchapaani://join/ZX8WV7UT", current.link)
+        assertEquals("https://vaibhavcodesx.github.io/kharcha-paani-site/join.html#ZX8WV7UT", current.link)
         assertEquals(GroupInviteUsage(0, 20), current.usage)
         assertTrue(current.expiresAtMillis!! > previous.expiresAtMillis!!)
     }
@@ -348,7 +348,7 @@ class SharedGroupsControllerTest {
 
         controller.createInvite(pending.copy(syncState = SyncState.SYNCED))
         val invite = awaitState { it.invite?.code != null }.invite!!
-        assertEquals("kharchapaani://join/AB2CD3EF", invite.link)
+        assertEquals("https://vaibhavcodesx.github.io/kharcha-paani-site/join.html#AB2CD3EF", invite.link)
         assertNotNull(invite.expiresAtMillis)
 
         controller.revokeInvite()

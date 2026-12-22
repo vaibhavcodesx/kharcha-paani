@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Open in Kharcha Paani</title>
+<!--
+  Where a group invite or friend link lands when the phone didn't open the app by itself.
+  Hand-written, like split.html. The code is the part after "#", which browsers never send to the
+  server that hosts this page. It loads nothing and talks to nothing.
+-->
+<style>
+:root { color-scheme: light dark; --bg: #fbf9f6; --fg: #1f1d1a; --muted: #6b645b; --accent: #c4501c; --on-accent: #ffffff; }
+@media (prefers-color-scheme: dark) { :root { --bg: #0e0d0c; --fg: #f4f0e8; --muted: #a39b90; --accent: #ff7a3d; --on-accent: #1a0d06; } }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+main { max-width: 26rem; margin: 0 auto; padding: 3rem 1.25rem; }
+.brand { font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 2rem; }
+h1 { font-size: 1.65rem; line-height: 1.2; margin: 0 0 .5rem; text-wrap: balance; }
+p { color: var(--muted); }
+#open { display: block; margin: 2rem 0 1rem; padding: .95rem; border-radius: 1rem; background: var(--accent); color: var(--on-accent); font-weight: 600; text-align: center; text-decoration: none; }
+#code { font: 600 1.5rem ui-monospace, monospace; letter-spacing: .15em; color: var(--fg); }
+a { color: var(--accent); }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <p class="brand">Kharcha Paani</p>
+  <h1 id="title">This link is incomplete</h1>
+  <p id="lede">Ask whoever sent it to share it again.</p>
+  <a id="open" hidden href="#">Open in the app</a>
+  <p id="manual" hidden>Nothing happened? In the app, open Splits, choose Join a group and type this code:<br><span id="code"></span></p>
+  <p id="get" hidden>Don't have the app? <a rel="noreferrer" href="https://github.com/vaibhavcodesx/kharcha-paani/releases">Get it here</a>, then tap the link again.</p>
+</main>
+<script>
+(function () {
+  var parts = /^#(f-)?([2-9A-HJ-NP-Z]{8})$/i.exec(location.hash);
+  if (!parts) return;
+  var friend = !!parts[1], code = parts[2].toUpperCase();
+  var el = function (id) { return document.getElementById(id); };
+  el("title").textContent = friend ? "Add them as a friend" : "Join a group";
+  el("lede").textContent = friend
+    ? "Someone wants to split expenses with you. Open the app to add them."
+    : "You've been invited to split a group's expenses. Open the app to see it before you join.";
+  el("open").href = "intent://" + (friend ? "friend" : "join") + "/" + code +
+    "#Intent;scheme=kharchapaani;package=com.vaibhav.kharchapaani;end";
+  el("open").hidden = false;
+  el("get").hidden = false;
+  if (!friend) {
+    el("code").textContent = code.slice(0, 4) + " " + code.slice(4);
+    el("manual").hidden = false;
+  }
+})();
+</script>
+</body>
+</html>
