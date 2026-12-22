@@ -114,6 +114,9 @@ import com.vaibhav.kharchapaani.domain.DailySpend
 import com.vaibhav.kharchapaani.domain.GroupInsights
 import com.vaibhav.kharchapaani.ui.format.MonthNames
 import io.github.jan.supabase.auth.auth
+import io.github.jan.supabase.postgrest.postgrest
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.channels.Channel
@@ -131,6 +134,10 @@ import com.vaibhav.kharchapaani.domain.Categories
 import com.vaibhav.kharchapaani.domain.LastEntryChoices
 import com.vaibhav.kharchapaani.domain.CategoryPrefs
 import com.vaibhav.kharchapaani.domain.EntryDraft
+import com.vaibhav.kharchapaani.ui.batch.BatchController
+import com.vaibhav.kharchapaani.domain.MultiExpenseParser
+import com.vaibhav.kharchapaani.domain.EntryBatch
+import com.vaibhav.kharchapaani.domain.BatchEntry
 import com.vaibhav.kharchapaani.domain.UpiPayee
 import com.vaibhav.kharchapaani.domain.MonthAnalytics
 import com.vaibhav.kharchapaani.domain.SharedRecordGroups
@@ -193,6 +200,15 @@ class MainViewModel(
         aiAllowed = { AiSettings(application).enabledNow },
     ),
     private val isLocal: Boolean = false,
+    // Asks the server, without spending anything, whether a read of this kind would be allowed right now.
+    // null means the answer could not be had (offline, an error): the caller carries on and lets the
+    // real call decide.
+    private val aiReadAllowed: suspend (String) -> Boolean? = { feature ->
+        runCatching {
+            SupabaseClientProvider.get(application).postgrest
+                .rpc("ai_available", buildJsonObject { put("p_feature", feature) }).data.trim() == "true"
+        }.getOrNull()
+    },
 ) : AndroidViewModel(application), SessionClosingWork {
 
     private val recoveryJournal = if (isLocal) File(application.filesDir, "backup-recovery/local-$userId.json") else null
@@ -728,6 +744,9 @@ class MainViewModel(
     private val _isParsing = MutableStateFlow(false)
     val isParsing: StateFlow<Boolean> = _isParsing.asStateFlow()
 
+    /** The several-expenses sheet. Declared before anything that can stop a reading. */
+    val batch = BatchController()
+
     // Sheet-first quick add (docs/designs/sheet-first-quick-add.md): a typed or said line opens the
     // sheet at once on the phone's own guess, and the AI's reading, when it comes, fills in only what
     // the person hasn't touched since.
@@ -751,6 +770,7 @@ class MainViewModel(
         improveJob = null
         _isImprovingWithAi.value = false
         _updatedByAi.value = false
+        batch.stopImproving()
     }
 
     /**
@@ -780,6 +800,34 @@ class MainViewModel(
 
     fun onVoiceCaptureStarted() {
         _voiceCaptureRequested.value = false
+    }
+
+    /**
+     * Runs [proceed] unless the owner has paused AI for this kind, in which case it says so at once.
+     * Called when the mic, Bill photo or Statement button is tapped, so a pause is shown before
+     * anything is recorded, photographed or picked, not after. A person's own daily cap is not
+     * checked here; it still shows when the read is refused. If the server cannot be asked quickly,
+     * [proceed] runs and the real call decides.
+     */
+    fun guardAiRead(feature: AiFeature, proceed: () -> Unit) {
+        val key = when (feature) {
+            AiFeature.Voice, AiFeature.QuickAdd -> "quick_add"
+            AiFeature.Bill -> "bill"
+            AiFeature.Statement -> "statement"
+            else -> null
+        }
+        if (key == null || isLocal || !aiAvailable || !canUseAi()) {
+            proceed()
+            return
+        }
+        viewModelScope.launch {
+            val allowed = withTimeoutOrNull(AI_CHECK_MS) { aiReadAllowed(key) } ?: true
+            if (allowed) {
+                proceed()
+            } else {
+                _statusMessage.value = uiText(R.string.ai_paused_now)
+            }
+        }
     }
 
     /**
@@ -816,6 +864,10 @@ class MainViewModel(
                             },
                         ),
                     )
+                    return@launch
+                }
+                if (outcome.entries.size > 1) {
+                    openBatch(outcome.entries, getApplication<Application>().getString(R.string.batch_check_each))
                     return@launch
                 }
                 val splitNotice = applyParsedResult(outcome.result, outcome.result.note)
@@ -1427,6 +1479,12 @@ class MainViewModel(
 
     /** "Type it myself" on a quick add: the phone's own guess, and the sheet to check it in. */
     private fun fillInOnPhone(rawText: String) {
+        val parts = MultiExpenseParser.parse(rawText, friendNames())
+        if (parts.size > 1) {
+            stopImprovingWithAi()
+            openBatch(parts, getApplication<Application>().getString(R.string.ai_display_local_filled))
+            return
+        }
         val splitNotice = openOnPhoneGuess(rawText)
         _parseNotice.value = listOfNotNull(getApplication<Application>().getString(R.string.ai_display_local_filled), splitNotice).joinToString(" ")
     }
@@ -1438,10 +1496,9 @@ class MainViewModel(
     private fun openOnPhoneGuess(rawText: String): String? {
         stopImprovingWithAi()
         resetBillPhoto()
-        val splitNotice = applyParsedResult(
-            LocalHeuristicParser.parse(rawText, people.value.map { it.name }),
-            rawText,
-        )
+        val guess = LocalHeuristicParser.parse(rawText, people.value.map { it.name })
+        val payer = MultiExpenseParser.parse(rawText, people.value.map { it.name }).singleOrNull()?.payer
+        val splitNotice = applyParsedResult(guess.copy(payer = payer), rawText)
         if (_paymentMethod.value.isBlank()) _paymentMethod.value = defaultPaymentMethod()
         _parseNotice.value = null
         _isConfirmSheetOpen.value = true
@@ -1449,6 +1506,11 @@ class MainViewModel(
     }
 
     private fun readTextWithAi(rawText: String) {
+        val parts = MultiExpenseParser.parse(rawText, friendNames())
+        if (parts.size > 1) {
+            readSeveralWithAi(rawText, parts)
+            return
+        }
         // The sheet doesn't wait for the AI: on a captive portal or 2G that was a spinner for up to
         // 40 s (REL M5). The phone's guess is there to check, and to save, from the first moment.
         val onPhoneSplitNotice = openOnPhoneGuess(rawText)
@@ -1462,6 +1524,15 @@ class MainViewModel(
         val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
             try {
                 val outcome = geminiRepo.parseText(rawText, people.value.map { it.name }, parseChoices())
+                // One amount to the phone, several expenses to the AI ("do sau ... aur sau"): the list
+                // takes over, unless they've started on the sheet.
+                val several = outcome.failure == null && outcome.entries.size > 1
+                if (several && touchedWhileImproving.isEmpty() && !itemSplitAttached.value && _isConfirmSheetOpen.value) {
+                    _isConfirmSheetOpen.value = false
+                    _parseNotice.value = null
+                    openBatch(outcome.entries, getApplication<Application>().getString(R.string.batch_check_each))
+                    return@launch
+                }
                 val splitNotice = when {
                     outcome.failure == null -> improveWith(outcome.result, rawText)
                     // The AI couldn't read it: the guess on the sheet stands, and so does what it said.
@@ -1483,6 +1554,106 @@ class MainViewModel(
         }
         improveJob = job
         job.start()
+    }
+
+    /** Several expenses on the phone's reading at once, with the AI's to replace it if untouched. */
+    private fun readSeveralWithAi(rawText: String, parts: List<ParsedTransactionResult>) {
+        stopImprovingWithAi()
+        openBatch(parts, notice = null, improving = aiAvailable)
+        if (!aiAvailable) return
+        val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
+            try {
+                val outcome = geminiRepo.parseText(rawText, friendNames(), parseChoices())
+                val failure = outcome.failure
+                when {
+                    failure != null -> batch.stopImproving(getApplication<Application>().getString(failure.quickAddNoticeResource))
+                    outcome.entries.size > 1 -> batch.improve(batchCards(outcome.entries))
+                    // The AI says it was one expense after all.
+                    batch.state.value?.edited == false -> {
+                        batch.close()
+                        val splitNotice = applyParsedResult(outcome.result, rawText)
+                        if (_paymentMethod.value.isBlank()) _paymentMethod.value = defaultPaymentMethod()
+                        _parseNotice.value = splitNotice
+                        _isConfirmSheetOpen.value = true
+                    }
+                }
+            } finally {
+                if (improveJob === coroutineContext[Job]) {
+                    improveJob = null
+                    batch.stopImproving()
+                }
+            }
+        }
+        improveJob = job
+        job.start()
+    }
+
+    private fun groupMembers(): Map<Long, Set<Long>> =
+        groups.value.associate { details -> details.group.id to details.members.map { it.id }.toSet() }
+
+    private fun batchCards(read: List<ParsedTransactionResult>): List<BatchEntry> {
+        val choices = parseChoices()
+        return EntryBatch.cards(
+            read, people.value, rawGroups.value, groupMembers(),
+            categoryFor = choices::categoryFor,
+            paymentFor = { raw ->
+                if (raw.isBlank()) Categories.defaultPaymentMethod(categoryPrefs.value, "expense") else choices.paymentFor(raw)
+            },
+        )
+    }
+
+    private fun openBatch(read: List<ParsedTransactionResult>, notice: String?, improving: Boolean = false) {
+        resetBillPhoto()
+        _isConfirmSheetOpen.value = false
+        batch.open(batchCards(read), notice, improving)
+    }
+
+    fun dismissBatch() {
+        stopImprovingWithAi()
+        batch.close()
+    }
+
+    /** A name on a card that isn't a friend yet: add them, and put them where the card named them. */
+    fun addBatchFriend(name: String) {
+        if (fullBackupBlocksActions() || name.isBlank()) return
+        stopImprovingWithAi()
+        batch.addingFriend(true)
+        submissions.launch(Submit.AddFriend) {
+            try {
+                val id = newFriendFor(name)
+                db.personDao().getPersonById(id)?.let { batch.friendAdded(name, it, rawGroups.value) }
+                SplitFlowWidgetProvider.notifyWidgetUpdate(getApplication())
+            } finally {
+                batch.addingFriend(false)
+            }
+        }
+    }
+
+    /** Saves every card, or none. */
+    fun saveBatch() {
+        if (fullBackupBlocksActions()) return
+        val state = batch.state.value ?: return
+        val known = people.value
+        val allGroups = rawGroups.value
+        val members = groupMembers()
+        if (state.addingFriend || state.cards.any { EntryBatch.problem(it, known, allGroups, members) != null }) return
+        if (state.cards.any { blockLocalSharedHistory(it.groupId) }) return
+        stopImprovingWithAi()
+        batch.hold()
+        val rows = state.cards.map { EntryBatch.toSave(it, known, allGroups) }
+        submissions.launch(Submit.SaveEntry) {
+            if (fullBackupBlocksActions()) return@launch
+            try {
+                ledgerRepo.saveEntries(rows)
+            } catch (e: ArchivedGroupException) {
+                _statusMessage.value = archivedMessage(e)
+                return@launch
+            }
+            batch.close()
+            rows.lastOrNull()?.let { rememberEntryChoices(it.transaction) }
+            _moneyConfirmations.tryEmit(Unit)
+            SplitFlowWidgetProvider.notifyWidgetUpdate(getApplication())
+        }
     }
 
     /**
@@ -1731,13 +1902,33 @@ class MainViewModel(
         _isSplit.value = _shares.value.any { it.personId != -1L && it.isSelected }
         _splitMode.value = SplitMode.EQUAL
         _paidByPersonId.value = -1L
+        val payerUnclear = applyPayer(parsed)
         recalculateShares()
 
         // Named, found, but not someone who can be in this group's split (a member elsewhere).
         val leftOut = target.personIds.filter { id -> _shares.value.none { it.personId == id } }
             .mapNotNull { id -> people.value.firstOrNull { it.id == id }?.name }
         val groupName = groupId?.let { id -> rawGroups.value.firstOrNull { it.id == id }?.name }
-        return target.displayNotice(getApplication(), leftOut, groupName)
+        val payerNotice = if (payerUnclear) getApplication<Application>().getString(R.string.batch_check_payer) else null
+        return listOfNotNull(target.displayNotice(getApplication(), leftOut, groupName), payerNotice).joinToString(" ").ifEmpty { null }
+    }
+
+    /**
+     * "Aryan paid 500": Aryan is the payer, and it's a split even when only I share it (I owe it).
+     * True when the line says someone else paid but not who, or names someone who can't be.
+     */
+    private fun applyPayer(parsed: ParsedTransactionResult): Boolean {
+        val name = parsed.payer ?: return false
+        if (parsed.type == "income") return false
+        val id = if (name.isEmpty()) null else SplitTargets.resolve("", listOf(name), people.value, emptyList()).personIds.singleOrNull()
+        if (id == null || _shares.value.none { it.personId == id && !it.isGuest }) return true
+        // A friend who paid for a bill being shared is part of it.
+        if (_shares.value.any { it.personId != -1L && it.isSelected }) {
+            _shares.value = _shares.value.map { if (it.personId == id) it.copy(isSelected = true) else it }
+        }
+        _paidByPersonId.value = id
+        _isSplit.value = true
+        return false
     }
 
     private fun initSharesForCurrentPeople() {
@@ -2269,6 +2460,43 @@ class MainViewModel(
         _isCreateGroupOpen.value = false
     }
 
+    private val _editingGroupId = MutableStateFlow<Long?>(null)
+
+    /** The local group whose Edit sheet is open, kept live. Shared groups are never edited here (UX-19). */
+    val editingGroup: StateFlow<GroupWithDetails?> = combine(_editingGroupId, groups) { id, all ->
+        id?.let { editing -> all.firstOrNull { it.group.id == editing && !it.group.isShared } }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    fun openEditGroup(groupId: Long) {
+        if (fullBackupBlocksActions()) return
+        _editingGroupId.value = groupId
+    }
+
+    fun dismissEditGroup() {
+        _editingGroupId.value = null
+    }
+
+    /** Renames a local group, changes its icon or about line, and sets its members. History and balances stay. */
+    fun saveEditedGroup(name: String, description: String, emoji: String, memberPersonIds: List<Long>) {
+        if (fullBackupBlocksActions()) return
+        if (name.isBlank()) return
+        submissions.launch(Submit.EditGroup) {
+            if (fullBackupBlocksActions()) return@launch
+            val current = editingGroup.value ?: return@launch
+            ledgerRepo.updateGroup(
+                current.group.copy(
+                    name = name.trim().take(120),
+                    description = description.trim().take(500),
+                    emoji = emoji,
+                    updatedAt = System.currentTimeMillis(),
+                ),
+                memberPersonIds,
+            )
+            dismissEditGroup()
+            _statusMessage.value = uiText(R.string.action_notice_group_saved, name.trim())
+        }
+    }
+
     fun createNewGroup(
         name: String,
         description: String,
@@ -2542,9 +2770,15 @@ class MainViewModel(
         next.invoke()
     }
 
+    /**
+     * "Type it myself": this entry is made on the phone, and AI is switched off so the sheet does
+     * not come back on every entry (UX-02, owner answer D-02). The quiet "AI is off" line under quick
+     * add offers to turn it on again.
+     */
     fun declineAiNotice() {
         val instead = insteadOfAi
         closeAiNotice()
+        setAiEnabled(false)
         instead?.invoke()
     }
 
@@ -3238,6 +3472,7 @@ class MainViewModel(
 
         /** How long "Turn on AI" waits for the choice to be saved before giving up quietly. */
         const val AI_ON_WAIT_MS = 3_000L
+        const val AI_CHECK_MS = 1_500L
 
         /** Debounce window for search input so rapid keystrokes don't re-build the feed synchronously. */
         const val SEARCH_DEBOUNCE_MS = 150L

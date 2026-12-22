@@ -26,6 +26,7 @@ import com.vaibhav.kharchapaani.data.sync.localSplitTombstone
 import com.vaibhav.kharchapaani.domain.CalendarDay
 import com.vaibhav.kharchapaani.domain.CsvExport
 import com.vaibhav.kharchapaani.domain.CsvFile
+import com.vaibhav.kharchapaani.domain.EntryToSave
 import com.vaibhav.kharchapaani.domain.ExportRange
 import com.vaibhav.kharchapaani.domain.GroupBalances
 import com.vaibhav.kharchapaani.domain.HisaabItemiser
@@ -416,6 +417,36 @@ class LedgerRepository(
         }
         onLocalTransactionChange()
         txId
+    }
+
+    /**
+     * Several expenses said at once, saved together: all of them or none, so a refused one (an
+     * archived group) never leaves half a message in the ledger for a second try to repeat.
+     */
+    suspend fun saveEntries(entries: List<EntryToSave>): List<Long> = withContext(Dispatchers.IO) {
+        entries.forEach { requireSavable(it.transaction.amount) }
+        val ids = db.withTransaction {
+            val now = System.currentTimeMillis()
+            entries.map { entry ->
+                val tx = entry.transaction
+                val isSplit = entry.shares.isNotEmpty()
+                requireWritableGroup(tx.groupId)
+                val participants = entry.shares.map { it.personId } + entry.paidByPersonId
+                val syncState = syncStateFor(groupId = tx.groupId, isSplit = isSplit, participants = participants)
+                val txId = db.transactionDao().insertTransaction(
+                    tx.copy(isSplit = isSplit, updatedAt = now, syncState = syncState, ownerProfileId = null),
+                )
+                if (isSplit) {
+                    insertSplit(
+                        txId, tx.amount, entry.paidByPersonId, "equal",
+                        sharesFor(syncState, tx.groupId, tx.amount, entry.paidByPersonId, entry.shares),
+                    )
+                }
+                txId
+            }
+        }
+        if (ids.isNotEmpty()) onLocalTransactionChange()
+        ids
     }
 
     suspend fun batchInsertTransactions(
