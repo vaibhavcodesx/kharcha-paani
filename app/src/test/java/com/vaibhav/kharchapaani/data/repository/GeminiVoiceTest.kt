@@ -54,8 +54,8 @@ class GeminiVoiceTest {
         }).parseAudio(wav, knownFriends = listOf("Rohan"), now = now, zone = zone)
 
         assertEquals("quick_add", feature)
-        // Voice stays on Gemini: Groq only reads typed lines (owner decision 2026-11-06).
-        assertEquals("gemini-3.1-flash-lite", model)
+        // Voice takes the typed-line route, where the proxy transcribes it first.
+        assertEquals("groq-qwen3.8-27b", model)
         val parts = body!!.getJSONArray("contents").getJSONObject(0).getJSONArray("parts")
         val inline = (0 until parts.length()).map(parts::getJSONObject).single { it.has("inlineData") }.getJSONObject("inlineData")
         assertEquals("audio/wav", inline.getString("mimeType"))

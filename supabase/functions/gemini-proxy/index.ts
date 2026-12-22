@@ -21,6 +21,7 @@
 import { createClient } from "jsr:@supabase/supabase-js@2.49.4";
 import { cleanStatementReply } from "./statement.ts";
 import { checkRequest, type Feature } from "./request_policy.ts";
+import { findAudio, transcribe, withTranscript } from "./sarvam.ts";
 import { fromGroqChat, GROQ_FALLBACK_GEMINI, GROQ_MODELS, GROQ_TIMEOUT_MS, toGroqChat } from "./groq.ts";
 
 /**
@@ -129,7 +130,15 @@ Deno.serve(async (req) => {
   if (allowed !== true) return refuse(429, "DAILY_CAP", "That's today's AI reads used up.");
 
   if (groqModel) {
-    const answered = await viaGroq(groqModel, body);
+    // A spoken line: Sarvam writes it down first. If it can't, Gemini hears the audio itself.
+    let line = body;
+    const audio = findAudio(body);
+    const sarvamKey = Deno.env.get("SARVAM_API_KEY");
+    if (audio && sarvamKey) {
+      const heard = await transcribe(sarvamKey, audio.mimeType, audio.data);
+      if (heard) line = withTranscript(body, audio.index, heard);
+    }
+    const answered = await viaGroq(groqModel, line);
     if (answered) return reply(200, answered);
     // Groq couldn't (no key, busy, slow, down): the same request to Gemini, on the same read.
     return await viaGemini(GROQ_FALLBACK_GEMINI, body, feature);
