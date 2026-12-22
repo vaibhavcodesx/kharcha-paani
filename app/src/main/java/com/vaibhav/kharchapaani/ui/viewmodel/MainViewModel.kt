@@ -488,6 +488,17 @@ class MainViewModel(
     private val _isCategoriesOpen = MutableStateFlow(false)
     val isCategoriesOpen: StateFlow<Boolean> = _isCategoriesOpen.asStateFlow()
 
+    private val _isBudgetsOpen = MutableStateFlow(false)
+    val isBudgetsOpen: StateFlow<Boolean> = _isBudgetsOpen.asStateFlow()
+
+    fun openBudgets() {
+        _isBudgetsOpen.value = true
+    }
+
+    fun closeBudgets() {
+        _isBudgetsOpen.value = false
+    }
+
     fun openCategories() {
         _isCategoriesOpen.value = true
     }
@@ -580,6 +591,22 @@ class MainViewModel(
 
     val rawTransactions: StateFlow<List<FullTransaction>> = ledgerRepo.fullTransactions
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    /** Category to amount; null until the database has answered. */
+    val budgets: StateFlow<Map<String, Double>?> by lazy {
+        ledgerRepo.budgets.map { rows -> rows.associate { it.category to it.amount } }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+    }
+
+    val lastMonthSpend: StateFlow<Map<String, Double>> by lazy {
+        ledgerRepo.lastMonthAnalytics.map { month -> month.categorySummaries.associate { it.category to it.amount } }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+    }
+
+    fun setBudget(category: String, amount: Double?) {
+        if (fullBackupBlocksActions()) return
+        viewModelScope.launch { ledgerRepo.setBudget(category, amount) }
+    }
 
     val monthlyAnalytics: StateFlow<MonthlyAnalytics> = ledgerRepo.monthlyAnalytics
         .stateIn(

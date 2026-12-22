@@ -1,6 +1,7 @@
 package com.vaibhav.kharchapaani.data.repository
 
 import android.content.Context
+import com.vaibhav.kharchapaani.data.db.entity.BudgetEntity
 import com.vaibhav.kharchapaani.R
 import androidx.room.withTransaction
 import com.vaibhav.kharchapaani.data.db.AppDatabase
@@ -384,6 +385,17 @@ class LedgerRepository(
 
     /** This month, for Home and the widget. */
     val monthlyAnalytics: Flow<MonthlyAnalytics> = analyticsFor { YearMonth.from(it) }
+
+    /** The month before this one: the hint beside each budget field. */
+    val lastMonthAnalytics: Flow<MonthlyAnalytics> = analyticsFor { YearMonth.from(it).minusMonths(1) }
+
+    val budgets: Flow<List<BudgetEntity>> = db.budgetDao().observeAll()
+
+    /** Null removes the budget; zero is a real one ("none planned"). */
+    suspend fun setBudget(category: String, amount: Double?) {
+        if (amount == null) db.budgetDao().remove(category)
+        else if (amount.isFinite() && amount >= 0) db.budgetDao().put(BudgetEntity(category, amount.coerceAtMost(MAX_AMOUNT_RUPEES)))
+    }
 
     /** Any month, for Insights' month picker. */
     fun monthlyAnalyticsFor(month: YearMonth): Flow<MonthlyAnalytics> = analyticsFor { month }

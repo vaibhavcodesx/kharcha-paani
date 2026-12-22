@@ -129,6 +129,7 @@ fun AccountSheet(
     upiId: String? = null,
     onOpenUpi: () -> Unit = {},
     onOpenCategories: () -> Unit = {},
+    onOpenBudgets: () -> Unit = {},
     onOpenSubscriptions: () -> Unit = {},
     reminder: ReminderSettings = ReminderSettings(),
     notificationsAllowed: Boolean = true,
@@ -169,6 +170,7 @@ fun AccountSheet(
             upiId = upiId,
             onOpenUpi = onOpenUpi,
             onOpenCategories = onOpenCategories,
+            onOpenBudgets = onOpenBudgets,
             onOpenSubscriptions = onOpenSubscriptions,
             reminder = reminder,
             notificationsAllowed = notificationsAllowed,
@@ -214,6 +216,7 @@ fun AccountSheetContent(
     upiId: String? = null,
     onOpenUpi: () -> Unit = {},
     onOpenCategories: () -> Unit = {},
+    onOpenBudgets: () -> Unit = {},
     onOpenSubscriptions: () -> Unit = {},
     reminder: ReminderSettings = ReminderSettings(),
     notificationsAllowed: Boolean = true,
@@ -466,8 +469,16 @@ fun AccountSheetContent(
             SettingRow(
                 title = stringResource(R.string.account_setting_categories_title),
                 detail = stringResource(R.string.account_setting_categories_detail),
-                position = RowPosition.Last,
+                position = RowPosition.Middle,
                 modifier = Modifier.clickable(onClickLabel = stringResource(R.string.account_setting_categories_click_label), onClick = onOpenCategories).testTag("setting_categories"),
+            ) {
+                Icon(KpIcons.ChevronDown, contentDescription = null, tint = MutedWarmGray, modifier = Modifier.size(20.dp).rotate(-90f))
+            }
+            SettingRow(
+                title = stringResource(R.string.budgets_title),
+                detail = stringResource(R.string.budgets_setting_detail),
+                position = RowPosition.Last,
+                modifier = Modifier.clickable(onClickLabel = stringResource(R.string.budgets_setting_click_label), onClick = onOpenBudgets).testTag("setting_budgets"),
             ) {
                 Icon(KpIcons.ChevronDown, contentDescription = null, tint = MutedWarmGray, modifier = Modifier.size(20.dp).rotate(-90f))
             }
