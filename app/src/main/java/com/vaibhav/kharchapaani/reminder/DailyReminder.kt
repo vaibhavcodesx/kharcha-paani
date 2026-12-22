@@ -13,7 +13,7 @@ import java.util.Locale
 /**
  * The daily "nothing logged today" reminder: whether it's on and when it comes.
  *
- * On by default, at 9 PM — late enough that the day's spending has happened, early enough to still
+ * Off until the person turns it on, then 9 PM — late enough that the day's spending has happened, early enough to still
  * remember it. On Android 13+ it can't show until notifications are allowed, and the app asks for
  * that once, only after the person has logged something of their own (MainActivity), never on a
  * first launch before they've seen what the app is.
@@ -60,6 +60,13 @@ object ReminderSchedule {
 }
 
 object ReminderRule {
+
+    /** A week of reminders that changed nothing: stop until they log something again (D-07). */
+    fun ignoredForAWeek(transactions: List<TransactionEntity>, today: LocalDate, zone: ZoneId): Boolean {
+        val last = transactions.filter { it.isOwnedByMe }
+            .maxOfOrNull { Instant.ofEpochMilli(it.date).atZone(zone).toLocalDate() } ?: return false
+        return last.isBefore(today.minusDays(7))
+    }
 
     /**
      * True when nothing of this account's own is dated [today] — the same test the streak uses

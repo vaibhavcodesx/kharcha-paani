@@ -52,7 +52,10 @@ class DailyReminderWorker(context: Context, params: WorkerParameters) : Coroutin
         ledger.withDatabase(applicationContext) { database ->
             val zone = ZoneId.systemDefault()
             val transactions = database.transactionDao().getAllTransactionsDirect()
-            if (ReminderRule.nothingLoggedToday(transactions, LocalDate.now(zone), zone)) {
+            val today = LocalDate.now(zone)
+            if (ReminderRule.nothingLoggedToday(transactions, today, zone) &&
+                !ReminderRule.ignoredForAWeek(transactions, today, zone)
+            ) {
                 NotificationHelper.showDailyReminder(applicationContext)
             }
         }

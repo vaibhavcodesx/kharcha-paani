@@ -56,6 +56,15 @@ class DailyReminderTest {
     }
 
     @Test
+    fun `after a week with nothing logged the reminder goes quiet`() {
+        val today = LocalDate.of(2026, 12, 20)
+        assertFalse(ReminderRule.ignoredForAWeek(listOf(tx(at(today.minusDays(7), 10))), today, zone))
+        assertTrue(ReminderRule.ignoredForAWeek(listOf(tx(at(today.minusDays(8), 10))), today, zone))
+        // Someone who has never logged anything has just turned it on.
+        assertFalse(ReminderRule.ignoredForAWeek(emptyList(), today, zone))
+    }
+
+    @Test
     fun `nothing logged today means remind`() {
         assertTrue(ReminderRule.nothingLoggedToday(emptyList(), today, zone))
         assertTrue(ReminderRule.nothingLoggedToday(listOf(tx(at(today.minusDays(1), 23))), today, zone))
