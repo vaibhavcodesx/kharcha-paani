@@ -43,6 +43,17 @@ data class WidgetSummary(
             signedIn = true,
         )
 
+        /** The same card with no money on it, for people who asked widgets to hide amounts. */
+        fun WidgetSummary.masked(context: Context) = copy(
+            spent = HIDDEN,
+            income = HIDDEN,
+            today = HIDDEN,
+            balance = context.getString(R.string.widget_hidden_balance),
+            balanceColor = MUTED,
+        )
+
+        const val HIDDEN = "••••"
+
         // Signed out: never show a previous account's numbers on the home screen.
         fun signedOut(context: Context) = WidgetSummary(
             spent = "—",

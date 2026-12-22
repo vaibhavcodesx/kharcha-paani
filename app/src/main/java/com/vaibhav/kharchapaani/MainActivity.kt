@@ -100,6 +100,11 @@ import com.vaibhav.kharchapaani.ui.session.CloudAuthOwner
 import com.vaibhav.kharchapaani.ui.session.GuestDeletion
 import com.vaibhav.kharchapaani.ui.session.LocalSignInState
 import com.vaibhav.kharchapaani.data.settings.LedgerMode
+import com.vaibhav.kharchapaani.data.settings.PrivacyPrefs
+import com.vaibhav.kharchapaani.ui.lock.AppLockGate
+import com.vaibhav.kharchapaani.ui.lock.AppLockOffer
+import com.vaibhav.kharchapaani.ui.lock.AppLockState
+import com.vaibhav.kharchapaani.ui.lock.hasScreenLock
 import com.vaibhav.kharchapaani.ui.session.AccountSessionHolder
 import com.vaibhav.kharchapaani.ui.session.AccountSessionState
 import com.vaibhav.kharchapaani.ui.session.LedgerOpenFailedScreen
@@ -168,6 +173,20 @@ class MainActivity : ComponentActivity() {
 
     // Share/widget intents wait here until the signed-in account's ledger is open.
     private var queuedIntent by mutableStateOf<Intent?>(null)
+
+    private val privacy by lazy { PrivacyPrefs(this) }
+    private val appLock by lazy { AppLockState(enabled = { privacy.appLock }, now = SystemClock::elapsedRealtime) }
+
+    override fun onStart() {
+        super.onStart()
+        appLock.onStart()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // A rotation stops and starts the activity; that isn't leaving the app.
+        if (!isChangingConfigurations) appLock.onStop()
+    }
 
     // Read by the launch screen's keep-on-screen check, which runs outside composition.
     @Volatile private var gateIsLoading = true
@@ -251,6 +270,9 @@ class MainActivity : ComponentActivity() {
                         cloudAuthOwner.consumeLocalSignInResult()
                     }
                 }
+                // Locked: nothing below is composed, so the launch screen must not wait for it.
+                if (appLock.locked) SideEffect { gateIsLoading = false }
+                AppLockGate(appLock) {
                 if (choice == LedgerMode.Choice.LOCAL) {
                     val session = (sessionState as? AccountSessionState.Ready)?.session?.takeIf { it.isLocal }
                     SideEffect { gateIsLoading = session == null && sessionState !is AccountSessionState.Failed }
@@ -276,6 +298,7 @@ class MainActivity : ComponentActivity() {
                     }
                 } else {
                     CloudAccountGate(sessionState, useLocal)
+                }
                 }
             }
         }
@@ -417,6 +440,21 @@ class MainActivity : ComponentActivity() {
                     lastSyncError = lastSyncError,
                 )
                 }
+                var offerLock by remember {
+                    mutableStateOf(!session.isLocal && !privacy.appLock && !privacy.appLockOffered &&
+                        hasScreenLock(this@MainActivity))
+                }
+                if (offerLock) AppLockOffer(
+                    onTurnOn = {
+                        privacy.appLock = true
+                        privacy.appLockOffered = true
+                        offerLock = false
+                    },
+                    onNotNow = {
+                        privacy.appLockOffered = true
+                        offerLock = false
+                    },
+                )
             }
         }
     }
