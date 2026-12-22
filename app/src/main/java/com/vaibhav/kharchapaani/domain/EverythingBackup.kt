@@ -21,6 +21,7 @@ data class EverythingBackup(
     val subscriptions: List<EverythingSubscription> = emptyList(),
     val paymentAsks: List<EverythingPaymentAsk> = emptyList(),
     val receipts: List<EverythingReceipt> = emptyList(),
+    val budgets: List<EverythingBudget> = emptyList(),
     /** Historical person references left by deleting a friend; no invented replacement row. */
     val missingPersonIds: List<Long> = emptyList(),
     val settings: EverythingSettings = EverythingSettings(),
@@ -190,6 +191,13 @@ data class EverythingPaymentAsk(
 )
 
 @Serializable
+data class EverythingBudget(
+    val category: String,
+    val amount: Double,
+    val updatedAt: Long,
+)
+
+@Serializable
 data class EverythingReceipt(
     val id: Long,
     val transactionId: Long,
@@ -208,7 +216,7 @@ fun EverythingBackup.validate() {
     val tables = listOf(people.map { it.id }, groups.map { it.id }, members.map { it.id },
         transactions.map { it.id }, splits.map { it.id }, shares.map { it.id }, settlements.map { it.id },
         subscriptions.map { it.id }, paymentAsks.map { it.id }, receipts.map { it.id })
-    require(tables.sumOf { it.size.toLong() } <= EverythingBackup.MAX_ROWS) { "Too many backup rows" }
+    require(tables.sumOf { it.size.toLong() } + budgets.size <= EverythingBackup.MAX_ROWS) { "Too many backup rows" }
     tables.forEach { ids -> require(ids.all { it > 0 } && ids.toSet().size == ids.size) { "Duplicate or invalid record id" } }
     val personIds = people.map { it.id }.toSet()
     val groupIds = groups.map { it.id }.toSet()
@@ -253,6 +261,8 @@ fun EverythingBackup.validate() {
     }
     subscriptions.forEach { money(it.amount); require(it.cycle in setOf("WEEKLY", "MONTHLY", "YEARLY")) { "Invalid subscription cycle" } }
     paymentAsks.forEach { require(it.personId in personIds) { "An ask must reference an existing friend" }; money(it.amount) }
+    require(budgets.map { it.category }.toSet().size == budgets.size) { "Duplicate budget" }
+    budgets.forEach { require(it.category.isNotBlank()) { "A budget needs its category" }; money(it.amount, zero = true) }
     require(receipts.map { it.fileName }.toSet().size == receipts.size) { "Duplicate receipt filename" }
     var totalPhotoBytes = 0L
     receipts.forEach {

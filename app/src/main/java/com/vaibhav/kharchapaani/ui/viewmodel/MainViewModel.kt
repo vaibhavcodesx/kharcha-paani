@@ -134,6 +134,10 @@ import com.vaibhav.kharchapaani.domain.Categories
 import com.vaibhav.kharchapaani.domain.LastEntryChoices
 import com.vaibhav.kharchapaani.domain.CategoryPrefs
 import com.vaibhav.kharchapaani.domain.EntryDraft
+import com.vaibhav.kharchapaani.ui.batch.BatchController
+import com.vaibhav.kharchapaani.domain.MultiExpenseParser
+import com.vaibhav.kharchapaani.domain.EntryBatch
+import com.vaibhav.kharchapaani.domain.BatchEntry
 import com.vaibhav.kharchapaani.domain.UpiPayee
 import com.vaibhav.kharchapaani.domain.MonthAnalytics
 import com.vaibhav.kharchapaani.domain.SharedRecordGroups
@@ -740,6 +744,9 @@ class MainViewModel(
     private val _isParsing = MutableStateFlow(false)
     val isParsing: StateFlow<Boolean> = _isParsing.asStateFlow()
 
+    /** The several-expenses sheet. Declared before anything that can stop a reading. */
+    val batch = BatchController()
+
     // Sheet-first quick add (docs/designs/sheet-first-quick-add.md): a typed or said line opens the
     // sheet at once on the phone's own guess, and the AI's reading, when it comes, fills in only what
     // the person hasn't touched since.
@@ -763,6 +770,7 @@ class MainViewModel(
         improveJob = null
         _isImprovingWithAi.value = false
         _updatedByAi.value = false
+        batch.stopImproving()
     }
 
     /**
@@ -856,6 +864,10 @@ class MainViewModel(
                             },
                         ),
                     )
+                    return@launch
+                }
+                if (outcome.entries.size > 1) {
+                    openBatch(outcome.entries, getApplication<Application>().getString(R.string.batch_check_each))
                     return@launch
                 }
                 val splitNotice = applyParsedResult(outcome.result, outcome.result.note)
@@ -1208,13 +1220,14 @@ class MainViewModel(
                 val paise = amounts[person.id] ?: 0L
                 if (paise <= 0L) continue
                 val known = person.ledgerId
+                val ledgerName = person.ledgerName ?: person.name
                 val ledgerId = when {
                     person.isHost -> -1L
                     known != null && _shares.value.any { it.personId == known } -> known
-                    else -> _shares.value.firstOrNull { it.personId != -1L && it.personName.equals(person.name, ignoreCase = true) }?.personId
-                        ?: people.value.firstOrNull { it.name.equals(person.name, ignoreCase = true) }?.id
-                        ?: newFriendFor(person.name).also { id ->
-                            added += ShareInput(personId = id, personName = person.name, isGuest = isSharedGroup(_groupId.value))
+                    else -> _shares.value.firstOrNull { it.personId != -1L && it.personName.equals(ledgerName, ignoreCase = true) }?.personId
+                        ?: people.value.firstOrNull { it.name.equals(ledgerName, ignoreCase = true) }?.id
+                        ?: newFriendFor(ledgerName).also { id ->
+                            added += ShareInput(personId = id, personName = ledgerName, isGuest = isSharedGroup(_groupId.value))
                         }
                 }
                 owed[ledgerId] = (owed[ledgerId] ?: 0L) + paise
@@ -1466,6 +1479,12 @@ class MainViewModel(
 
     /** "Type it myself" on a quick add: the phone's own guess, and the sheet to check it in. */
     private fun fillInOnPhone(rawText: String) {
+        val parts = MultiExpenseParser.parse(rawText, friendNames())
+        if (parts.size > 1) {
+            stopImprovingWithAi()
+            openBatch(parts, getApplication<Application>().getString(R.string.ai_display_local_filled))
+            return
+        }
         val splitNotice = openOnPhoneGuess(rawText)
         _parseNotice.value = listOfNotNull(getApplication<Application>().getString(R.string.ai_display_local_filled), splitNotice).joinToString(" ")
     }
@@ -1477,10 +1496,9 @@ class MainViewModel(
     private fun openOnPhoneGuess(rawText: String): String? {
         stopImprovingWithAi()
         resetBillPhoto()
-        val splitNotice = applyParsedResult(
-            LocalHeuristicParser.parse(rawText, people.value.map { it.name }),
-            rawText,
-        )
+        val guess = LocalHeuristicParser.parse(rawText, people.value.map { it.name })
+        val payer = MultiExpenseParser.parse(rawText, people.value.map { it.name }).singleOrNull()?.payer
+        val splitNotice = applyParsedResult(guess.copy(payer = payer), rawText)
         if (_paymentMethod.value.isBlank()) _paymentMethod.value = defaultPaymentMethod()
         _parseNotice.value = null
         _isConfirmSheetOpen.value = true
@@ -1488,6 +1506,11 @@ class MainViewModel(
     }
 
     private fun readTextWithAi(rawText: String) {
+        val parts = MultiExpenseParser.parse(rawText, friendNames())
+        if (parts.size > 1) {
+            readSeveralWithAi(rawText, parts)
+            return
+        }
         // The sheet doesn't wait for the AI: on a captive portal or 2G that was a spinner for up to
         // 40 s (REL M5). The phone's guess is there to check, and to save, from the first moment.
         val onPhoneSplitNotice = openOnPhoneGuess(rawText)
@@ -1501,6 +1524,15 @@ class MainViewModel(
         val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
             try {
                 val outcome = geminiRepo.parseText(rawText, people.value.map { it.name }, parseChoices())
+                // One amount to the phone, several expenses to the AI ("do sau ... aur sau"): the list
+                // takes over, unless they've started on the sheet.
+                val several = outcome.failure == null && outcome.entries.size > 1
+                if (several && touchedWhileImproving.isEmpty() && !itemSplitAttached.value && _isConfirmSheetOpen.value) {
+                    _isConfirmSheetOpen.value = false
+                    _parseNotice.value = null
+                    openBatch(outcome.entries, getApplication<Application>().getString(R.string.batch_check_each))
+                    return@launch
+                }
                 val splitNotice = when {
                     outcome.failure == null -> improveWith(outcome.result, rawText)
                     // The AI couldn't read it: the guess on the sheet stands, and so does what it said.
@@ -1522,6 +1554,106 @@ class MainViewModel(
         }
         improveJob = job
         job.start()
+    }
+
+    /** Several expenses on the phone's reading at once, with the AI's to replace it if untouched. */
+    private fun readSeveralWithAi(rawText: String, parts: List<ParsedTransactionResult>) {
+        stopImprovingWithAi()
+        openBatch(parts, notice = null, improving = aiAvailable)
+        if (!aiAvailable) return
+        val job = viewModelScope.launch(start = CoroutineStart.LAZY) {
+            try {
+                val outcome = geminiRepo.parseText(rawText, friendNames(), parseChoices())
+                val failure = outcome.failure
+                when {
+                    failure != null -> batch.stopImproving(getApplication<Application>().getString(failure.quickAddNoticeResource))
+                    outcome.entries.size > 1 -> batch.improve(batchCards(outcome.entries))
+                    // The AI says it was one expense after all.
+                    batch.state.value?.edited == false -> {
+                        batch.close()
+                        val splitNotice = applyParsedResult(outcome.result, rawText)
+                        if (_paymentMethod.value.isBlank()) _paymentMethod.value = defaultPaymentMethod()
+                        _parseNotice.value = splitNotice
+                        _isConfirmSheetOpen.value = true
+                    }
+                }
+            } finally {
+                if (improveJob === coroutineContext[Job]) {
+                    improveJob = null
+                    batch.stopImproving()
+                }
+            }
+        }
+        improveJob = job
+        job.start()
+    }
+
+    private fun groupMembers(): Map<Long, Set<Long>> =
+        groups.value.associate { details -> details.group.id to details.members.map { it.id }.toSet() }
+
+    private fun batchCards(read: List<ParsedTransactionResult>): List<BatchEntry> {
+        val choices = parseChoices()
+        return EntryBatch.cards(
+            read, people.value, rawGroups.value, groupMembers(),
+            categoryFor = choices::categoryFor,
+            paymentFor = { raw ->
+                if (raw.isBlank()) Categories.defaultPaymentMethod(categoryPrefs.value, "expense") else choices.paymentFor(raw)
+            },
+        )
+    }
+
+    private fun openBatch(read: List<ParsedTransactionResult>, notice: String?, improving: Boolean = false) {
+        resetBillPhoto()
+        _isConfirmSheetOpen.value = false
+        batch.open(batchCards(read), notice, improving)
+    }
+
+    fun dismissBatch() {
+        stopImprovingWithAi()
+        batch.close()
+    }
+
+    /** A name on a card that isn't a friend yet: add them, and put them where the card named them. */
+    fun addBatchFriend(name: String) {
+        if (fullBackupBlocksActions() || name.isBlank()) return
+        stopImprovingWithAi()
+        batch.addingFriend(true)
+        submissions.launch(Submit.AddFriend) {
+            try {
+                val id = newFriendFor(name)
+                db.personDao().getPersonById(id)?.let { batch.friendAdded(name, it, rawGroups.value) }
+                SplitFlowWidgetProvider.notifyWidgetUpdate(getApplication())
+            } finally {
+                batch.addingFriend(false)
+            }
+        }
+    }
+
+    /** Saves every card, or none. */
+    fun saveBatch() {
+        if (fullBackupBlocksActions()) return
+        val state = batch.state.value ?: return
+        val known = people.value
+        val allGroups = rawGroups.value
+        val members = groupMembers()
+        if (state.addingFriend || state.cards.any { EntryBatch.problem(it, known, allGroups, members) != null }) return
+        if (state.cards.any { blockLocalSharedHistory(it.groupId) }) return
+        stopImprovingWithAi()
+        batch.hold()
+        val rows = state.cards.map { EntryBatch.toSave(it, known, allGroups) }
+        submissions.launch(Submit.SaveEntry) {
+            if (fullBackupBlocksActions()) return@launch
+            try {
+                ledgerRepo.saveEntries(rows)
+            } catch (e: ArchivedGroupException) {
+                _statusMessage.value = archivedMessage(e)
+                return@launch
+            }
+            batch.close()
+            rows.lastOrNull()?.let { rememberEntryChoices(it.transaction) }
+            _moneyConfirmations.tryEmit(Unit)
+            SplitFlowWidgetProvider.notifyWidgetUpdate(getApplication())
+        }
     }
 
     /**
@@ -1770,13 +1902,33 @@ class MainViewModel(
         _isSplit.value = _shares.value.any { it.personId != -1L && it.isSelected }
         _splitMode.value = SplitMode.EQUAL
         _paidByPersonId.value = -1L
+        val payerUnclear = applyPayer(parsed)
         recalculateShares()
 
         // Named, found, but not someone who can be in this group's split (a member elsewhere).
         val leftOut = target.personIds.filter { id -> _shares.value.none { it.personId == id } }
             .mapNotNull { id -> people.value.firstOrNull { it.id == id }?.name }
         val groupName = groupId?.let { id -> rawGroups.value.firstOrNull { it.id == id }?.name }
-        return target.displayNotice(getApplication(), leftOut, groupName)
+        val payerNotice = if (payerUnclear) getApplication<Application>().getString(R.string.batch_check_payer) else null
+        return listOfNotNull(target.displayNotice(getApplication(), leftOut, groupName), payerNotice).joinToString(" ").ifEmpty { null }
+    }
+
+    /**
+     * "Aryan paid 500": Aryan is the payer, and it's a split even when only I share it (I owe it).
+     * True when the line says someone else paid but not who, or names someone who can't be.
+     */
+    private fun applyPayer(parsed: ParsedTransactionResult): Boolean {
+        val name = parsed.payer ?: return false
+        if (parsed.type == "income") return false
+        val id = if (name.isEmpty()) null else SplitTargets.resolve("", listOf(name), people.value, emptyList()).personIds.singleOrNull()
+        if (id == null || _shares.value.none { it.personId == id && !it.isGuest }) return true
+        // A friend who paid for a bill being shared is part of it.
+        if (_shares.value.any { it.personId != -1L && it.isSelected }) {
+            _shares.value = _shares.value.map { if (it.personId == id) it.copy(isSelected = true) else it }
+        }
+        _paidByPersonId.value = id
+        _isSplit.value = true
+        return false
     }
 
     private fun initSharesForCurrentPeople() {
@@ -3189,7 +3341,7 @@ class MainViewModel(
     private suspend fun fullTargetAvailable(backup: EverythingBackup): Boolean = withContext(Dispatchers.IO) {
         if (!isLocal || LedgerMode(getApplication()).guestOrNull()?.id != userId) return@withContext false
         val tables = listOf("people", "groups", "group_members", "transactions", "splits", "split_shares",
-            "settlements", "subscriptions", "payment_asks", "receipts", "sync_meta", "pending_remote_deletes")
+            "settlements", "subscriptions", "payment_asks", "receipts", "budgets", "sync_meta", "pending_remote_deletes")
         val empty = db.withTransaction {
             tables.all { table -> db.openHelper.writableDatabase.query("SELECT EXISTS(SELECT 1 FROM `$table` LIMIT 1)").use {
                 check(it.moveToFirst()); it.getInt(0) == 0

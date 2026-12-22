@@ -44,6 +44,7 @@ class EverythingBackupRepository(private val db: AppDatabase, private val receip
                     settlements = db.settlementDao().getAllSettlementsDirect().map { it.archive() },
                     subscriptions = db.subscriptionDao().getAllDirect().map { it.archive() },
                     paymentAsks = readAsks().map { it.archive() },
+                    budgets = db.budgetDao().getAllDirect().map { EverythingBudget(it.category, it.amount, it.updatedAt) },
                     receipts = receipts.map { row ->
                         val file = safeReceipt(row.fileName)
                         require(row.bytes in 1..EverythingBackup.MAX_PHOTO_BYTES.toLong() && file.length() == row.bytes) { "Receipt is missing or changed" }
@@ -121,6 +122,7 @@ class EverythingBackupRepository(private val db: AppDatabase, private val receip
                 backup.settlements.forEach { db.groupSyncDao().insertSettlement(it.entity()) }
                 backup.subscriptions.forEach { db.subscriptionDao().insert(it.entity()) }
                 backup.paymentAsks.forEach { db.paymentAskDao().insert(it.entity()) }
+                backup.budgets.forEach { db.budgetDao().put(BudgetEntity(it.category, it.amount, it.updatedAt)) }
                 backup.receipts.forEach { db.receiptDao().insert(it.entity()) }
                 restoreMarker?.let { db.syncDao().putMeta(SyncMetaEntity(EVERYTHING_RESTORE_MARKER, it)) }
             }
@@ -162,7 +164,7 @@ class EverythingBackupRepository(private val db: AppDatabase, private val receip
 
     private fun requireEmpty() {
         val tables = listOf("people", "groups", "group_members", "transactions", "splits", "split_shares",
-            "settlements", "subscriptions", "payment_asks", "receipts", "sync_meta", "pending_remote_deletes")
+            "settlements", "subscriptions", "payment_asks", "receipts", "budgets", "sync_meta", "pending_remote_deletes")
         tables.forEach { table ->
             db.openHelper.writableDatabase.query("SELECT COUNT(*) FROM `$table`").use {
                 check(it.moveToFirst())

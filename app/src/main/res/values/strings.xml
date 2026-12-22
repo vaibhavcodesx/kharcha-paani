@@ -1118,6 +1118,8 @@
     <!-- Account Settings, Data, Colour & Help -->
     <string name="account_backup_explanation">Your expenses back up to your account and work offline, splits and IOUs included. Shared groups sync with everyone in them.</string>
     <string name="account_eyebrow_settings">Settings</string>
+    <string name="account_eyebrow_notifications">Notifications</string>
+    <string name="account_eyebrow_ai">AI</string>
     <string name="account_setting_upi_title">UPI ID for getting paid</string>
     <string name="account_setting_upi_empty">Add yours so friends can scan to pay you</string>
     <string name="account_setting_upi_click_label">Set up UPI</string>
@@ -1134,12 +1136,12 @@
     <string name="account_setting_notifications_reminder_and_payments">Payments to confirm, and a reminder at %1$s</string>
     <string name="account_setting_notifications_payments_only">Payments to confirm</string>
     <string name="account_setting_notifications_click_label">Open notification settings</string>
-    <string name="account_eyebrow_data">Your data</string>
+    <string name="account_eyebrow_data">Privacy and data</string>
     <string name="account_setting_export_title">Export to a spreadsheet</string>
     <string name="account_setting_export_detail">A month, dates or everything, as CSV</string>
     <string name="account_setting_export_click_label">Open export</string>
     <string name="account_help_no_browser">No browser on this phone. The page is at %1$s</string>
-    <string name="account_eyebrow_help">Help &amp; about</string>
+    <string name="account_eyebrow_help">About</string>
     <string name="account_help_feedback_title">Send feedback</string>
     <string name="account_help_feedback_detail">Something wrong, or an idea? It goes to the person who makes the app</string>
     <string name="account_help_feedback_click_label">Write feedback by email</string>
@@ -1207,4 +1209,42 @@
     <string name="account_profile_saving">Saving…</string>
     <string name="account_profile_add_name">Add your name</string>
     <string name="account_profile_name_too_long">Name is too long</string>
+    <string name="batch_supporting">Check who paid and who shares, then save them together.</string>
+    <plurals name="batch_title">
+        <item quantity="one">%1$d expense</item>
+        <item quantity="other">%1$d expenses</item>
+    </plurals>
+    <plurals name="batch_save">
+        <item quantity="one">Save %1$d expense</item>
+        <item quantity="other">Save all %1$d</item>
+    </plurals>
+    <string name="batch_fix_first">Fix the marked card</string>
+    <string name="batch_improving">Checking it with AI…</string>
+    <string name="batch_check_each">Check each one before saving.</string>
+    <string name="batch_check_payer">Couldn\'t tell who paid, so check that.</string>
+    <string name="batch_discard_title">Discard these expenses?</string>
+    <string name="batch_discard_message">Nothing from this has been saved.</string>
+    <string name="batch_title_hint">What was it for?</string>
+    <string name="batch_you">You</string>
+    <string name="batch_you_paid">You paid</string>
+    <string name="batch_name_paid">%1$s paid</string>
+    <string name="batch_payer_unknown">Who paid?</string>
+    <string name="batch_only_you">just you</string>
+    <string name="batch_shared_by">shared: %1$s</string>
+    <string name="batch_remove">Remove %1$s</string>
+    <string name="batch_change">Change</string>
+    <string name="batch_done">Done</string>
+    <string name="batch_add_friend">Add %1$s as a friend</string>
+    <string name="batch_paid_by">Paid by</string>
+    <string name="batch_shared">Shared by</string>
+    <string name="batch_group">Group</string>
+    <string name="batch_no_group">No group</string>
+    <string name="batch_category">Category</string>
+    <string name="batch_payment">Paid with</string>
+    <string name="batch_problem_amount">Enter the amount.</string>
+    <string name="batch_problem_payer">Choose who paid.</string>
+    <string name="batch_problem_people">Choose who shares it.</string>
+    <string name="batch_problem_payer_group">Whoever paid isn\'t in this group.</string>
+    <string name="batch_problem_person_group">Someone here isn\'t in this group.</string>
+    <string name="batch_stays">Stays on this phone. Pick a group to share it.</string>
 </resources>

@@ -15,7 +15,7 @@ A native Android app (Kotlin, Jetpack Compose, Room, Supabase, Gemini) for India
 they spend and split it with each other. It is offline-first: everything is saved on the phone and
 synced when there's a connection.
 
-- **Your own spending:** quick add by typing or voice ("chai 40 cash"), bill photos, bank or UPI
+- **Your own spending:** quick add by typing or voice ("chai 40 cash"), several expenses in one message as one card each, bill photos, bank or UPI
   statement import, categories, subscriptions, Insights with AI questions, CSV export and a JSON
   backup.
 - **Splitting:** friends, including friends who aren't on the app; a bill split by items, with a
