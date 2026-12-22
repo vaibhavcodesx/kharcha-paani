@@ -161,10 +161,11 @@ class MultiExpenseFlowTest {
         until { viewModel.batch.state.value?.improving == false }
 
         viewModel.saveBatch() // my share of the meal is a third of 500
-        until { viewModel.statusMessage.value != null }
+        until { viewModel.statusMessage.value?.contains("budget") == true }
 
         // 166.66 or .67 is mine, depending on who gets the spare paisa.
-        assertTrue(viewModel.statusMessage.value!!.startsWith("Food is over its budget by ₹16.6"))
+        val said = viewModel.statusMessage.value!!
+        assertTrue(said, said.startsWith("Food is over its budget by ₹16.6"))
     }
 
     @Test

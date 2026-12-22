@@ -393,6 +393,8 @@ class LedgerRepository(
 
     val budgets: Flow<List<BudgetEntity>> = db.budgetDao().observeAll()
 
+    suspend fun budgetsNow(): List<BudgetEntity> = db.budgetDao().getAllDirect()
+
     /** One write at a time, in the order typed: the field saves on every keystroke. */
     private val budgetWrites = Mutex()
 

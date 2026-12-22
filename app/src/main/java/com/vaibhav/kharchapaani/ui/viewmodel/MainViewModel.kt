@@ -630,7 +630,7 @@ class MainViewModel(
 
     /** Read fresh from the database, to compare before and after a save. Empty when no budget is set. */
     private suspend fun budgetSnapshot(): List<BudgetLine> {
-        val rows = ledgerRepo.budgets.first()
+        val rows = ledgerRepo.budgetsNow()
         return if (rows.isEmpty()) emptyList() else budgetLinesOf(rows, ledgerRepo.monthlyAnalytics.first(), categoryPrefs.value)
     }
 
@@ -1708,9 +1708,12 @@ class MainViewModel(
         val rows = state.cards.map { EntryBatch.toSave(it, known, allGroups) }
         submissions.launch(Submit.SaveEntry) {
             if (fullBackupBlocksActions()) return@launch
-            val budgetsBefore = budgetSnapshot()
+            var budgetsBefore = emptyList<BudgetLine>()
             try {
-                ledgerRepo.saveEntries(rows)
+                withContext(Dispatchers.IO) {
+                    budgetsBefore = budgetSnapshot()
+                    ledgerRepo.saveEntries(rows)
+                }
             } catch (e: ArchivedGroupException) {
                 _statusMessage.value = archivedMessage(e)
                 return@launch
@@ -2368,27 +2371,27 @@ class MainViewModel(
             // A photo still being written goes with the expense rather than being dropped.
             billPhotoJob?.join()
             val editingId = tx.id.takeIf { it != 0L }
-            val budgetsBefore = budgetSnapshot()
+            var budgetsBefore = emptyList<BudgetLine>()
+            val payer = _paidByPersonId.value
+            val splitType = _splitMode.value.name.lowercase(Locale.getDefault())
             val savedId = try {
                 if (editingId != null) {
-                    val result = ledgerRepo.updateTransactionWithSplits(
-                        tx = tx,
-                        paidByPersonId = _paidByPersonId.value,
-                        shares = splitShareEntities,
-                        splitType = _splitMode.value.name.lowercase(Locale.getDefault())
-                    )
+                    // Read and write in one background step: hopping back to the screen's thread
+                    // between them would hold up the save.
+                    val result = withContext(Dispatchers.IO) {
+                        budgetsBefore = budgetSnapshot()
+                        ledgerRepo.updateTransactionWithSplits(tx = tx, paidByPersonId = payer, shares = splitShareEntities, splitType = splitType)
+                    }
                     if (result != ExpenseWriteResult.Applied) {
                         showExpenseWriteRefusal(result)
                         return@launch
                     }
                     editingId
                 } else {
-                    ledgerRepo.saveTransactionWithSplits(
-                        tx = tx,
-                        paidByPersonId = _paidByPersonId.value,
-                        shares = splitShareEntities,
-                        splitType = _splitMode.value.name.lowercase(Locale.getDefault())
-                    )
+                    withContext(Dispatchers.IO) {
+                        budgetsBefore = budgetSnapshot()
+                        ledgerRepo.saveTransactionWithSplits(tx = tx, paidByPersonId = payer, shares = splitShareEntities, splitType = splitType)
+                    }
                 }
             } catch (e: ArchivedGroupException) {
                 _statusMessage.value = archivedMessage(e)
