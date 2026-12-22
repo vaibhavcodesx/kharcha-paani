@@ -106,8 +106,13 @@ class LargeMoneyTextTest {
                     visibleAmount.indices.forEach { index ->
                         val layouts = mutableListOf<TextLayoutResult>()
                         digits[index].assertIsDisplayed().performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-                        assertEquals(visibleAmount[index].toString(), layouts.single().layoutInput.text.text)
-                        assertFalse("$visibleAmount clipped at $screen and $scale", layouts.single().hasVisualOverflow)
+                        val digit = layouts.single()
+                        assertEquals(visibleAmount[index].toString(), digit.layoutInput.text.text)
+                        assertFalse(
+                            "$visibleAmount clipped at $screen and $scale: '${visibleAmount[index]}' got ${digit.size}, " +
+                                "needs ${digit.multiParagraph.width} x ${digit.multiParagraph.height}, ${digit.lineCount} lines, ${digit.layoutInput.constraints}",
+                            digit.hasVisualOverflow,
+                        )
                     }
                 }
             }
