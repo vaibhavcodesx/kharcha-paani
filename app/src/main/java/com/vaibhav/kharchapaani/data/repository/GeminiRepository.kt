@@ -544,7 +544,7 @@ class GeminiRepository(
     }
 
     private fun failedCall(label: String, reason: AiFailure, detail: String?): CallOutcome.Failed {
-        Log.e(TAG, "$label failed: $reason${detail?.let { " - $it" } ?: ""}")
+        Log.e(TAG, failureLogLine("$label failed: $reason", detail, BuildConfig.DEBUG))
         // Being offline, slow or over the day's quota is ordinary; the rest is worth a look. The
         // reason and which call only: [detail] can quote the request or Google's reply.
         if (reason !in ORDINARY_FAILURES) CrashReporting.recordProblem("Gemini $label failed: $reason")
@@ -722,7 +722,7 @@ class GeminiRepository(
         if (finishReason == "MAX_TOKENS") StatementReadFailure.Truncated else otherwise
 
     private fun failed(reason: StatementReadFailure, detail: String?): StatementReadResult.Failed {
-        Log.e(TAG, "Statement read failed: $reason${detail?.let { " - $it" } ?: ""}")
+        Log.e(TAG, failureLogLine("Statement read failed: $reason", detail, BuildConfig.DEBUG))
         return StatementReadResult.Failed(reason, detail)
     }
 
@@ -976,6 +976,10 @@ sealed interface ReceiptReadResult {
  * JSON inside a Markdown fence ("```json ... ```"). responseMimeType asks for bare JSON, but a
  * model can still wrap it, and a fenced answer failed to parse and read as a broken one.
  */
+/** [detail] can quote a bill, a statement or what was said, so a release build never logs it. */
+internal fun failureLogLine(head: String, detail: String?, debug: Boolean): String =
+    if (debug && detail != null) "$head - $detail" else head
+
 internal fun stripFence(text: String): String {
     val t = text.trim()
     if (!t.startsWith("```")) return t
