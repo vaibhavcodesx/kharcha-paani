@@ -13,12 +13,83 @@ is archived in [`docs/history/prd-status-log-2026-09.md`](docs/history/prd-statu
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-22
+
 ### Added
-- **(server, staged, not applied; owner review)** `20261119000000_app_config.sql`: a one-row `public.app_config` with `min_version_code` and `recommended_version_code`, readable by anyone, writable only from the dashboard. The app reads it at the start of each sync pass and, below the minimum, stops syncing (reading and exporting still work). Both default to 0, so applying it changes nothing until the owner raises the number (S-06, #299). The "Update to keep syncing" screen is still to build.
+- Friends by QR: show your code or scan theirs, then add each other straight into a group. Invite and friend links are web links that open the app. (server SQL and site pages, applied separately by the owner)
+- A short, skippable introduction to the main features, shown once and reopenable from Settings.
+- **(server, applied)** `20261119000000_app_config.sql`: a one-row `public.app_config` with `min_version_code` and `recommended_version_code`, readable by anyone, writable only from the dashboard. The app reads it at the start of each sync pass and, below the minimum, stops syncing (reading and exporting still work). Both default to 0, so applying it changes nothing until the owner raises the number (S-06, #299).
 - Launch audit of 2026-11-17 in `docs/audits/2026-11-17/`: security, Play Store readiness, international readiness, UX and feature gaps, and engineering, with a prioritised backlog (docs only).
 - Split by items: on an expense, "Split by items" reads the bill photo's lines, and each person pays for what they had, with tax, service charge and tip shared in proportion and nothing lost to rounding. "Share with the table" gives a link and QR code that friends open in any browser, with no app or account, to tap their own items; their picks show on your phone in a few seconds. "Use this split" fills in the expense's split. Design and the decisions made: docs/designs/split-by-items.md. The server functions are live and `site/split.html` is published (checked 2026-11-19).
 - "Bill photo" on Home asks whether to take a photo or choose one from the gallery.
 - **(server, applied)** `20261110000000_bill_item_splits.sql`: bills being split by items, reached only through eight functions. Four of them take a split's link and are the first thing a signed-out caller can run. 57 checks in `supabase/tests/bill_item_splits_test.sql` pass on a local Postgres.
+- When you edit your own expense, a Delete this expense button at the bottom of the sheet removes it; the Undo line shows afterwards, as with swipe-to-delete.
+- In "Use without signing in" mode, Settings now has "Delete this phone's ledger": after a confirmation it removes the entries, friends, groups and bill photos on this phone and takes you back to sign-in. An account is never touched.
+- Budgets show their progress in Insights and on Home, with a message when a save takes one past 80 percent or over.
+- App lock: you can require your fingerprint or phone PIN to open the app, and hide amounts on home-screen widgets. Both are in Settings and off until you turn them on.
+- After paying in a UPI app, coming back asks "Did the payment go through?"; only Yes records it.
+- Add 'Get the app' link to the public split-by-items page.
+- Product glossary defining standard app vocabulary and cataloging inconsistent strings across the product.
+- Show a group invite as a QR code and scan it from Join group. You can preview the group before joining.
+- Creators of shared groups can remove a member and see a warning if that member has an outstanding group balance. Members can reset a shared group’s invite link to replace its previous codes. When a new member joins a group you’re in, the app shows one notification and waits until quiet hours end. The invite also shows how many times your active link has been used.
+- A local group can now be edited: open it and tap Edit to rename it, change its icon or about line, and add or remove members. Past expenses and balances stay as they are. Shared groups are unchanged.
+- An expense that did not sync now shows a small warning mark and "Not synced" on its row in the feed, and TalkBack reads "Could not sync. Will retry."
+- Home and Settings tell you when to update to keep syncing. You can still read and export your entries.
+- (server, applied separately by the owner) Shared bills display first names and number duplicate names so people can tell their picks apart. The guest page keeps each person’s picks separate, and the host’s phone keeps full names typed for the personal ledger.
+- New `docs/engineering/release-checklist.md`: a 17-step condensed release checklist (ENG-22) covering version bump, changelog, sign-in SHA-1 registration, smoke testing, server migrations in order, tag, mapping file, and Play upload. Links `docs/engineering/testing.md`.
+- Three regression tests pin current behaviour at three sync corners (ENG-15): a server-deleted row with a local pending edit survives the pull and comes back on the next push; markSyncedIfUnchanged uses an exact timestamp match so a 1 ms edit keeps the row PENDING; and a non-network exception in SyncWorker causes a retry rather than a permanent failure. No production code changed.
+- The owner admin page shell (Vite, React, TypeScript, for Vercel): Google sign-in with an owner check in the database, the five tabs, dark and light themes in the app's design language, and a working Today screen with AI meters, space on the free plan and a list of what needs a look. People, Limits, Release and Log show a short "coming next" frame (#355, #430, #431).
+- The admin page now has People (search, plan change), Limits (caps, ceilings, pause and resume AI), Release (minimum and recommended version with a who-is-affected warning and a type-the-number confirm) and Log (what changed, before and after). Each change is saved only after the server confirms (#355, #432, #433, #434, #436).
+- The admin page can delete an account by email: it previews what goes and who inherits groups, asks for the email to be typed, needs a recent sign-in, deletes, then removes the photo files left behind and lists any it could not remove (#355, #435).
+- Docs for owner admin page (P8 / issue #437): - Created `docs/engineering/runbooks/admin-page.md` with 15 numbered steps covering apply, verify, rollback, and break-glass procedures. - Updated `docs/engineering/runbooks/delete-account.md` to reference the admin page Delete tab while preserving manual SQL fallback. - Updated `site/README.md` documenting Vercel deployment of `site/admin/`.
+- The admin page has a README covering how to run, test, and deploy it (#461).
+- Added day-to-day plain-language owner operational guide for the admin site.
+- Say or type several expenses at once ("Aryan paid 500 at the restaurant, then I paid 50 for the auto") and get one card for each, with who paid and who shares. Check them and save them together.
+- Settings has "Words as you speak": the mic shows what it hears while you talk, using your phone's own recogniser.
+
+### Changed
+- Voice entries are written down by Sarvam, which handles Hindi, English and Hinglish quickly, and are then read like a typed line. Gemini takes over if Sarvam cannot. The AI notice names Sarvam and shows once more. (server, deployed separately by the owner)
+- The local SQL test runner has a stand-in for Supabase Storage, so it can replay the bill-photo migration again.
+- (server, deployed separately by the owner) The AI function checks each request before forwarding it: the feature is taken from the request itself, the size and shape are limited per feature, and only the fields the app sends are passed on. Eight new tests (hardening, #296). Further steps of #296 follow separately.
+- (server, applied) `20261119000200_profiles_column_grants.sql`: signed-in people can write only the four profile columns the app writes (name, emoji, UPI ID, colour) on their own row; every other column is read-only through the API. 15 local checks pass (S-04, #297).
+- New cloud bill photos fit within 200 KB. (server, applied) Each account can store up to 50 bill photos in the cloud, and existing cloud photos are kept.
+- CI now runs every database test on an in-memory Postgres whenever supabase/ changes, so a change to the database or to a test cannot silently break another (#301). Three checks that differ only on the local stand-in are listed in known-failures.txt.
+- Tapping an expense in a friend's history opens it.
+- Choosing "Type it myself" on the AI notice now turns AI off, so the notice no longer comes back on every entry. The quiet "AI is off" line under quick add offers to turn it back on.
+- "Use a local ledger instead" in Settings now asks first ("Switch to this phone's ledger?") and says your account's entries stay safe in the cloud. One tap no longer swaps ledgers.
+- Leaving a shared group now shows what you owe or are owed in it first, and says leaving does not settle it (UX-21, #305).
+- The add-entry sheet now says who will see the entry before you save it: "Only you can see this entry." or "Everyone in <group> will see this entry." (UX-22, #306).
+- Ordinary screens say "AI" instead of vendor names, and the vendor status line under quick add is removed (#307).
+- The daily reminder goes quiet after a week with nothing logged, until you log something again.
+- Updated Play Store listing descriptions and repository README to reflect optional account sign-in, the three split modes, and current AI privacy disclosure.
+- Payment method badges on feed items and status tags on trip cards are raised from 9sp to 11sp for easier reading (#311).
+- (server, applied) Group invites: a code has a use cap of 20 and can be reset, failed code tries are limited to 10 an hour, and the creator of a group can remove a member. Needs a matching app change before it is applied (S-03, #312). 32 local checks pass.
+- Add remembers the category and payment method you last saved for an expense or for income.
+- Settings groups account, notifications, AI, privacy and data, and app information so preferences are easier to find.
+- While a bill photo or typed line is being read by AI, the sheet now shows a Cancel button under "Reading your entry". It stops the read and closes the sheet.
+- Privacy policy: the microphone and camera explanations, Android backups, and a more accurate statement of what Groq keeps (nothing by default; troubleshooting and abuse logs for up to 30 days). The public pages must be republished (#332).
+- Moved AI benchmark test results out of the repository while preserving test scripts and assets.
+- (server, applied) `20261119000100_ai_plans_and_ceiling.sql`: a plan per person (free, friends, later paid) with its own daily AI limits, and a project-wide daily ceiling per kind, both changeable from the Supabase table editor without an app release. Nothing changes until a plan or ceiling is set; the seeded ceilings are placeholders to adjust. 28 local checks pass (#354, #296).
+- Design for the owner admin page (plans, caps, AI ceiling and pause, minimum version, account deletion, audit log), planned and approved (#355).
+- The admin page is redesigned: a left rail with live status and a command palette (Ctrl or Cmd + K); Today as an asymmetric bento with a computed "needs a look" list; People as list and detail with avatars; Limits as a table; a version track on Release; a day-grouped timeline in the Log. Real icon library, DESIGN.md for the console (#355).
+- Cancel an item read from the Split by items sheet and keep working on the draft by hand.
+- Joining a group: a code the server no longer accepts (used up, reset or expired) now shows the normal "invalid or has expired" message, and too many wrong tries show "Try again in an hour". Prepares the app for the invite limits (#364, task 1).
+- The search box hint now reads "Search by name, merchant, category, note or amount", accurately reflecting every field the search actually covers.
+- Amounts in money sheets show Indian digit grouping while you type, such as ₹2,40,000.50.
+- In "Who pays whom", each payment that involves you now has a Settle button that opens settling up with that person, instead of being a dead end.
+- The app explains microphone and camera access before asking for permission. You can skip the prompt and keep typing or choose a bill photo from the gallery.
+- The word IOU stays in the app (the earlier change to "loan" is reverted). The Log an IOU sheet now opens with a line explaining what an IOU is (#401, #351).
+- Add bank reassurance note to UPI settings and simplify default loan note to 'Loan' (#402).
+- New entries start with general categories and UPI. Your older entries keep their category and payment method when edited.
+- Use "member" consistently instead of "groupmate" across strings and notifications (UX-37).
+- Moved user-facing sentences in AskMessage and AccountSheet from Kotlin code into string resources.
+- Three one-off hard-coded colours moved into the theme (UX-51): DestructiveText (light red for danger text), DeleteActionRed (dark red for swipe-to-delete fills), and UnknownAvatarGray (avatar background). No colour values changed; DeleteFriendDialog, TransactionItemCard and PersonAvatar now import the named tokens from Color.kt.
+- (server, applied) Admin page step 1: an owner-only identity check (uid, email and Google identity together), an append-only admin log, and read functions for the Today, People and Limits screens. 56 rollback-only checks (#355, #438).
+- (server, applied) Admin page step 2: the owner functions that change a plan, a cap or a ceiling, pause and resume AI, and set the minimum app version behind two safety rules; each is logged and limited to 30 changes per 10 minutes. 62 rollback-only checks (#355, #439).
+- (server, applied) Admin page step 3: the owner can preview and delete an account by email, with a fresh sign-in, a typed email, a limit of 5 a day and a log that never holds the email. The in-app deletion moves unchanged into a shared private function. 32 new checks; the existing deletion test passes unchanged (#355, #440).
+- (server, applied) Admin page step 4: the owner can see and delete only the photo files left behind by deleted accounts (two narrow storage policies, separate file so they can be declined), plus a leftover list and cleanup log. 23 new checks (#355, #441).
+- Keyboard and screen-reader accessibility pass on the admin site: skip link, combobox ARIA roles, roving tabindex in radiogroups, and natural diff announcements.
+- Audit and refine empty, loading and error states across all admin console tabs.
 
 ### Fixed
 - Sync: an unexpected error (for example a decoding failure after a server change) now retries with backoff and is reported, instead of ending the worker with no record (S-06, #299).
@@ -26,9 +97,20 @@ is archived in [`docs/history/prd-status-log-2026-09.md`](docs/history/prd-statu
 - A failed full restore can be discarded after confirmation to unblock the ledger; subscription and reminder maintenance continues while recovery is pending (DATA-04, #295).
 - Restoring an old backup resumes subscriptions after today without adding past charges; ancient start dates no longer rebuild the whole schedule (DATA-03, #294).
 - Sync: a write the server answers with 408 (timeout) or 429 (rate limit) stays pending and is retried, instead of being marked rejected for good. One shared rule, `isRetryableStatus`, now serves personal, group and local-ledger writes (DATA-01, #292).
+- Home and Insights keep money amounts visible on small screens and at larger text sizes.
+- Input fields for settlement notes, IOU reasons, group descriptions, subscriptions, UPI payee names, and categories now enforce database text limits on typing and pasting (#366).
+- The Expenses filter in Activity now includes split expenses.
+- If an expense edit or delete is refused, the app explains why and keeps the existing entry and bill photo.
+- The delete-account page and the owner runbook now cover backed-up bill photos (the runbook has a step to delete the photo folder; the app-side fix is #420), and the page uses "members" (#375).
+- Tapping 'Report this answer' when no email app is installed copies the support email to clipboard and notifies the user instead of failing silently (#382).
+- Account deletion removes your backed-up bill photos first. If the photos cannot be removed, the app lets you retry.
+- Make flaky launch/lifecycle tests deterministic (ENG-17 / issue #426): - MainViewModelConstructionTest: ensure Dispatchers.resetMain() always runs in a finally block so leaked Main dispatchers do not pollute subsequent tests; clear ViewModelStore and advance scheduler before closing Room to eliminate UninitializedPropertyAccessException. - AppShellLaunchTest: bind created ViewModels to a ViewModelStore and clear them on tearDown so background scopes do not leak across tests. - InsightsTabLifecycleTest: pump ShadowLooper.idleMainLooper() while waiting for Room re-emissions on resume to eliminate timing flakes.
+- The admin runbook adds yourself with a lower-case email, which the admins table requires (#437).
+- Spoken accessibility labels are now provided for icon-only buttons so TalkBack reads them out clearly.
+- Friend ledger history loading state no longer briefly flashes the empty notice while items are being read.
 
-### Changed
-- The local SQL test runner has a stand-in for Supabase Storage, so it can replay the bill-photo migration again.
+### Security
+- Hardening: text shared from another app now waits in the capture line until you tap Log, and release builds keep less in the phone log.
 
 ## [1.7.0] - 2026-11-07
 
