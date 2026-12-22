@@ -50,6 +50,7 @@ import kotlinx.coroutines.launch
 import com.vaibhav.kharchapaani.ui.components.ExportSheet
 import com.vaibhav.kharchapaani.ui.components.SettlementAnswerSheet
 import com.vaibhav.kharchapaani.ui.components.UpiSheet
+import com.vaibhav.kharchapaani.ui.components.BudgetsSheet
 import com.vaibhav.kharchapaani.ui.components.CategoriesSheet
 import com.vaibhav.kharchapaani.ui.components.SubscriptionsSheet
 import com.vaibhav.kharchapaani.domain.Categories
@@ -923,6 +924,10 @@ fun SplitFlowApp(
                 isAccountSheetOpen = false
                 viewModel.openCategories()
             },
+            onOpenBudgets = {
+                isAccountSheetOpen = false
+                viewModel.openBudgets()
+            },
             onOpenSubscriptions = {
                 isAccountSheetOpen = false
                 viewModel.openSubscriptions()
@@ -1234,6 +1239,17 @@ fun SplitFlowApp(
         onDelete = { viewModel.deleteSubscription(it) },
         onDismiss = { viewModel.closeSubscriptions() },
     )
+
+    if (viewModel.isBudgetsOpen.collectAsStateWithLifecycle().value) {
+        BudgetsSheet(
+            isOpen = true,
+            categories = Categories.expenseCategories(categoryPrefs),
+            budgets = viewModel.budgets.collectAsStateWithLifecycle().value,
+            lastMonth = viewModel.lastMonthSpend.collectAsStateWithLifecycle().value,
+            onSet = viewModel::setBudget,
+            onDismiss = viewModel::closeBudgets,
+        )
+    }
 
     CategoriesSheet(
         isOpen = isCategoriesOpen,
