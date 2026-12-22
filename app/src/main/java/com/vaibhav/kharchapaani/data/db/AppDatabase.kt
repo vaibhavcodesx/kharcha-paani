@@ -5,6 +5,7 @@ import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.migration.Migration
+import com.vaibhav.kharchapaani.data.db.dao.BudgetDao
 import com.vaibhav.kharchapaani.data.db.dao.GroupDao
 import com.vaibhav.kharchapaani.data.db.dao.GroupSyncDao
 import com.vaibhav.kharchapaani.data.db.dao.PersonDao
@@ -12,6 +13,7 @@ import com.vaibhav.kharchapaani.data.db.dao.SettlementDao
 import com.vaibhav.kharchapaani.data.db.dao.SplitDao
 import com.vaibhav.kharchapaani.data.db.dao.SyncDao
 import com.vaibhav.kharchapaani.data.db.dao.TransactionDao
+import com.vaibhav.kharchapaani.data.db.entity.BudgetEntity
 import com.vaibhav.kharchapaani.data.db.entity.GroupEntity
 import com.vaibhav.kharchapaani.data.db.entity.GroupMemberEntity
 import com.vaibhav.kharchapaani.data.db.entity.PendingRemoteDeleteEntity
@@ -42,8 +44,9 @@ import com.vaibhav.kharchapaani.data.db.entity.TransactionEntity
         SubscriptionEntity::class,
         PaymentAskEntity::class,
         ReceiptEntity::class,
+        BudgetEntity::class,
     ],
-    version = 10,
+    version = 11,
     exportSchema = true
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -57,6 +60,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun subscriptionDao(): SubscriptionDao
     abstract fun paymentAskDao(): PaymentAskDao
     abstract fun receiptDao(): ReceiptDao
+    abstract fun budgetDao(): BudgetDao
 
     companion object {
         /**
@@ -64,7 +68,7 @@ abstract class AppDatabase : RoomDatabase() {
          * app/schemas and a MigrationTestHelper test. There is deliberately no destructive
          * fallback: a missing migration crashes on open instead of silently wiping the ledger.
          */
-        internal val ALL_MIGRATIONS = arrayOf<Migration>(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
+        internal val ALL_MIGRATIONS = arrayOf<Migration>(MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
 
         /** Open databases through [LedgerDatabases], which scopes the file to the signed-in account. */
         internal fun builder(context: Context, name: String): Builder<AppDatabase> =

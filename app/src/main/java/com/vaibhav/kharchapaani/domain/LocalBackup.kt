@@ -72,11 +72,12 @@ data class LocalBackup(
     /** Every expense the server would never receive, with its split inline. */
     val transactions: List<BackupTransaction> = emptyList(),
     val settings: BackupSettings = BackupSettings(),
+    val budgets: List<BackupBudget> = emptyList(),
 ) {
 
     val isEmpty: Boolean
         get() = people.isEmpty() && groups.isEmpty() && subscriptions.isEmpty() &&
-            settlements.isEmpty() && transactions.isEmpty() && settings.isEmpty
+            settlements.isEmpty() && transactions.isEmpty() && budgets.isEmpty() && settings.isEmpty
 
     /** What the UI reports, in the order a person would check it. */
     fun summary(context: Context): String = listOfNotNull(
@@ -144,6 +145,7 @@ data class LocalBackup(
                 }
             }
             settlements.forEach { if (!it.amount.isMoney()) return context.getString(R.string.backup_description_payment) }
+            budgets.forEach { if (!it.amount.isFinite() || it.amount < 0) return context.getString(R.string.backup_description_amount, it.category) }
             subscriptions.forEach { s ->
                 if (!s.amount.isMoney()) return context.getString(R.string.backup_description_subscription, s.name)
                 if (SubscriptionCycle.entries.none { it.name == s.cycle }) return context.getString(R.string.backup_description_cycle, s.name, s.cycle)
@@ -219,6 +221,14 @@ data class BackupGroup(
     @SerialName("archived_at") val archivedAt: Long? = null,
     /** Local friends' names. "You" is always a member and is not listed. */
     @SerialName("member_names") val memberNames: List<String> = emptyList(),
+)
+
+/** A monthly budget; [category] is the total's reserved key for the whole month. */
+@Serializable
+data class BackupBudget(
+    val category: String,
+    val amount: Double,
+    val updatedAt: Long = 0,
 )
 
 @Serializable
@@ -320,14 +330,16 @@ data class RestoreReport(
     val groupsSkipped: Int = 0,
     val subscriptionsAdded: Int = 0,
     val subscriptionsSkipped: Int = 0,
+    val budgetsAdded: Int = 0,
+    val budgetsSkipped: Int = 0,
     val settlementsAdded: Int = 0,
     val settlementsSkipped: Int = 0,
     val transactionsAdded: Int = 0,
     val transactionsSkipped: Int = 0,
     val settingsRestored: Boolean = false,
 ) {
-    val added: Int get() = peopleAdded + groupsAdded + subscriptionsAdded + settlementsAdded + transactionsAdded
-    val skipped: Int get() = peopleSkipped + groupsSkipped + subscriptionsSkipped + settlementsSkipped + transactionsSkipped
+    val added: Int get() = peopleAdded + groupsAdded + subscriptionsAdded + settlementsAdded + transactionsAdded + budgetsAdded
+    val skipped: Int get() = peopleSkipped + groupsSkipped + subscriptionsSkipped + settlementsSkipped + transactionsSkipped + budgetsSkipped
 
     /**
      * Says what was skipped as well as what was added. A restore run twice should be visibly a

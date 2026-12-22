@@ -156,3 +156,13 @@ internal val MIGRATION_9_10 = object : Migration(9, 10) {
         db.execSQL("CREATE INDEX IF NOT EXISTS `index_receipts_transactionId` ON `receipts` (`transactionId`)")
     }
 }
+
+/** v11: budgets per category (docs/designs/budgets.md). Additive: a new table, nothing else touched. */
+internal val MIGRATION_10_11 = object : Migration(10, 11) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `budgets` (`category` TEXT NOT NULL, `amount` REAL NOT NULL, " +
+                "`updatedAt` INTEGER NOT NULL, PRIMARY KEY(`category`))"
+        )
+    }
+}

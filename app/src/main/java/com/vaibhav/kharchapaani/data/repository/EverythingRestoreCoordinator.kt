@@ -132,7 +132,7 @@ class EverythingRestoreCoordinator(
 
     private fun requireEmptyTarget() {
         val tables = listOf("people", "groups", "group_members", "transactions", "splits", "split_shares",
-            "settlements", "subscriptions", "payment_asks", "receipts", "sync_meta", "pending_remote_deletes")
+            "settlements", "subscriptions", "payment_asks", "receipts", "budgets", "sync_meta", "pending_remote_deletes")
         tables.forEach { table ->
             db.openHelper.writableDatabase.query("SELECT COUNT(*) FROM `$table`").use {
                 check(it.moveToFirst())

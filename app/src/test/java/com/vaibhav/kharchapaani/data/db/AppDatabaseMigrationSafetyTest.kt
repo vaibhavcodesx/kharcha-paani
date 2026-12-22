@@ -102,8 +102,8 @@ class AppDatabaseMigrationSafetyTest {
             )
         }
 
-        // 2. Run all migrations from v2 through v10 and validate schema against 10.json
-        helper.runMigrationsAndValidate(dbName, 10, true, *AppDatabase.ALL_MIGRATIONS).close()
+        // 2. Run all migrations from v2 through v11 and validate schema against 11.json
+        helper.runMigrationsAndValidate(dbName, 11, true, *AppDatabase.ALL_MIGRATIONS).close()
 
         // 3. Verify seeded legacy rows and migrated defaults, then smoke-test new tables
         val database = AppDatabase.builder(context, dbName).build()
