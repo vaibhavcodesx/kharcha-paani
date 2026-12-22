@@ -136,6 +136,7 @@ class PersonLedgerRecompositionTest {
             val ledgerItems by ledgerFlow.collectAsState(initial = emptyList())
 
             PersonLedgerSheet(
+                onOpenExpense = {},
                 person = person,
                 ledgerItems = ledgerItems,
                 onSettleUp = {},
