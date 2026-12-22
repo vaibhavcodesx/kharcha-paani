@@ -51,6 +51,8 @@ import java.time.YearMonth
 import java.time.ZoneId
 import kotlin.math.abs
 
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -391,8 +393,11 @@ class LedgerRepository(
 
     val budgets: Flow<List<BudgetEntity>> = db.budgetDao().observeAll()
 
+    /** One write at a time, in the order typed: the field saves on every keystroke. */
+    private val budgetWrites = Mutex()
+
     /** Null removes the budget; zero is a real one ("none planned"). */
-    suspend fun setBudget(category: String, amount: Double?) {
+    suspend fun setBudget(category: String, amount: Double?) = budgetWrites.withLock {
         if (amount == null) db.budgetDao().remove(category)
         else if (amount.isFinite() && amount >= 0) db.budgetDao().put(BudgetEntity(category, amount.coerceAtMost(MAX_AMOUNT_RUPEES)))
     }

@@ -1,5 +1,7 @@
 package com.vaibhav.kharchapaani.ui.screens
 
+import com.vaibhav.kharchapaani.ui.components.BudgetAlertRow
+import com.vaibhav.kharchapaani.domain.BudgetLine
 import com.vaibhav.kharchapaani.R
 import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.text.KeyboardActions
@@ -166,6 +168,9 @@ fun HomeScreen(
     pendingItemSplit: String? = null,
     onResumeItemSplit: () -> Unit = {},
     onDiscardItemSplit: () -> Unit = {},
+    /** The budget closest to its limit, only from 80 percent. */
+    budgetAlert: BudgetLine? = null,
+    onOpenBudgetAlert: () -> Unit = {},
 ) {
     var showSearch by rememberSaveable { mutableStateOf(searchQuery.isNotEmpty()) }
     val days = remember(activity, today) { ActivityDays.group(activity, today, ZoneId.systemDefault()) }
@@ -210,6 +215,11 @@ fun HomeScreen(
                 onOpenSimplifyDebts = onOpenSimplifyDebts,
                 modifier = Modifier.padding(top = Spacing.l),
             )
+        }
+        if (budgetAlert != null) {
+            item(key = "budget_alert") {
+                BudgetAlertRow(budgetAlert, onOpenBudgetAlert, Modifier.padding(top = Spacing.l))
+            }
         }
         if (pendingItemSplit != null) {
             item(key = "item_split") {

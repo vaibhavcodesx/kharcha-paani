@@ -50,6 +50,7 @@ import kotlinx.coroutines.launch
 import com.vaibhav.kharchapaani.ui.components.ExportSheet
 import com.vaibhav.kharchapaani.ui.components.SettlementAnswerSheet
 import com.vaibhav.kharchapaani.ui.components.UpiSheet
+import com.vaibhav.kharchapaani.domain.BudgetLine
 import com.vaibhav.kharchapaani.ui.components.BudgetsSheet
 import com.vaibhav.kharchapaani.ui.components.CategoriesSheet
 import com.vaibhav.kharchapaani.ui.components.SubscriptionsSheet
@@ -740,7 +741,13 @@ fun SplitFlowApp(
                 when (targetTab) {
                     0 -> {
                         val home = homeSnapshot
+                        val budgetLines by viewModel.budgetLines.collectAsStateWithLifecycle()
                         if (home == null) LoadingBrandMark() else HomeScreen(
+                            budgetAlert = budgetLines.firstOrNull { it.level != BudgetLine.Level.Fine },
+                            onOpenBudgetAlert = {
+                                viewModel.setInsightsMonth(java.time.YearMonth.now())
+                                viewModel.setTab(AppTab.Insights.ordinal)
+                            },
                             activity = home.activity,
                             billPhotoIds = billPhotoIds,
                             people = home.people,
@@ -811,6 +818,7 @@ fun SplitFlowApp(
                         val earliestInsightsMonth by viewModel.earliestInsightsMonth.collectAsStateWithLifecycle()
                         val askBoard by viewModel.askBoard.collectAsStateWithLifecycle()
                         InsightsScreen(
+                            budgets = viewModel.budgetLines.collectAsStateWithLifecycle().value,
                             accountAvatar = authUiState.accountAvatar,
                             onOpenAccount = { if (!fullBackupModalOpen) isAccountSheetOpen = true },
                             syncStatus = syncStatus,
