@@ -164,6 +164,21 @@ class MultiExpenseFlowTest {
     }
 
     @Test
+    fun `with words as you speak on, audio is not sent to the AI`() = runBlocking {
+        read() // accepts the AI notice, so only the mic setting is left to stop it
+        aiMayAnswer.countDown()
+        viewModel.dismissBatch()
+        until { viewModel.voiceToAiAllowed }
+
+        viewModel.setInstantMic(true)
+        until { viewModel.instantMic.value }
+
+        assertFalse(viewModel.voiceToAiAllowed)
+        viewModel.setInstantMic(false)
+        until { viewModel.voiceToAiAllowed }
+    }
+
+    @Test
     fun `closing the list saves nothing and a late answer doesn't reopen it`() = runBlocking {
         read()
         viewModel.dismissBatch()

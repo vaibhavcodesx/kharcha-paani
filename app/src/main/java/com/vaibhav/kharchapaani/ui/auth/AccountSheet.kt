@@ -145,6 +145,8 @@ fun AccountSheet(
     onUseLocal: () -> Unit = {},
     onDeleteLocalLedger: () -> Unit = {},
     lastSyncError: String? = null,
+    instantMic: Boolean = false,
+    onInstantMicChange: (Boolean) -> Unit = {},
 ) {
     // Read here rather than passed in: the setting lives with crash reporting, which starts before
     // anything else and can't wait for a view model. Null in a build with no Firebase project.
@@ -184,6 +186,8 @@ fun AccountSheet(
             onUseLocal = onUseLocal,
             onDeleteLocalLedger = onDeleteLocalLedger,
             lastSyncError = lastSyncError,
+            instantMic = instantMic,
+            onInstantMicChange = onInstantMicChange,
             crashReports = crashReports,
             onCrashReportsChange = {
                 CrashReporting.setEnabled(context, it)
@@ -233,6 +237,8 @@ fun AccountSheetContent(
     crashReports: Boolean? = null,
     onCrashReportsChange: (Boolean) -> Unit = {},
     lastSyncError: String? = null,
+    instantMic: Boolean = false,
+    onInstantMicChange: (Boolean) -> Unit = {},
 ) {
     val saved =(state.profile as? ProfileState.Loaded)?.profile
     // Keyed on what's saved, so a successful save (or a reload) resets the fields to it.
@@ -517,11 +523,25 @@ fun AccountSheetContent(
         SettingRow(
             title = stringResource(R.string.ai_choice_title),
             detail = stringResource(if (isLocal) R.string.guest_ai_needs_account else if (aiEnabled) R.string.ai_choice_enabled_detail else R.string.ai_choice_disabled_detail),
-            position = RowPosition.Single,
+            position = RowPosition.First,
             modifier = Modifier.toggleable(value = aiEnabled, role = Role.Switch, onValueChange = onAiEnabledChange)
                 .testTag("setting_ai_enabled"),
         ) {
             Switch(checked = aiEnabled, onCheckedChange = null, colors = SwitchDefaults.colors(
+                checkedTrackColor = WarmAmberPrimary, checkedThumbColor = CharcoalBg,
+                uncheckedTrackColor = CharcoalElevated, uncheckedThumbColor = MutedWarmGray,
+                uncheckedBorderColor = OutlineInteractive,
+            ))
+        }
+        SettingRow(
+            title = stringResource(R.string.account_setting_instant_mic_title),
+            detail = stringResource(R.string.account_setting_instant_mic_detail),
+            position = RowPosition.Last,
+            modifier = Modifier.padding(top = 2.dp)
+                .toggleable(value = instantMic, role = Role.Switch, onValueChange = onInstantMicChange)
+                .testTag("setting_instant_mic"),
+        ) {
+            Switch(checked = instantMic, onCheckedChange = null, colors = SwitchDefaults.colors(
                 checkedTrackColor = WarmAmberPrimary, checkedThumbColor = CharcoalBg,
                 uncheckedTrackColor = CharcoalElevated, uncheckedThumbColor = MutedWarmGray,
                 uncheckedBorderColor = OutlineInteractive,

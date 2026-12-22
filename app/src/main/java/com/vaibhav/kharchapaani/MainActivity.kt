@@ -511,6 +511,7 @@ fun SplitFlowApp(
     var isDeleteAccountOpen by rememberSaveable { mutableStateOf(false) }
     var isSignOutOpen by rememberSaveable { mutableStateOf(false) }
     val askBeforeDiscarding by viewModel.askBeforeDiscarding.collectAsStateWithLifecycle()
+    val instantMic by viewModel.instantMic.collectAsStateWithLifecycle()
     val shareBillPhotos by viewModel.shareBillPhotos.collectAsStateWithLifecycle()
     val aiEnabled by viewModel.aiEnabled.collectAsStateWithLifecycle()
     val upiPayee by viewModel.upiPayee.collectAsStateWithLifecycle()
@@ -907,6 +908,8 @@ fun SplitFlowApp(
             },
             onSaveProfile = onSaveProfile,
             onAskBeforeDiscardingChange = viewModel::setAskBeforeDiscarding,
+            instantMic = instantMic,
+            onInstantMicChange = viewModel::setInstantMic,
             shareBillPhotos = shareBillPhotos,
             onShareBillPhotosChange = viewModel::setShareBillPhotos,
             onOpenExport = {
