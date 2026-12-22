@@ -1127,6 +1127,8 @@
     <string name="budgets_last_month">Last month %1$s</string>
     <string name="budgets_none">No limit</string>
     <string name="account_eyebrow_ai">AI</string>
+    <string name="account_setting_instant_mic_title">Words as you speak</string>
+    <string name="account_setting_instant_mic_detail">The mic uses your phone\'s own recogniser: quicker, but it can miss Hindi words</string>
     <string name="account_setting_upi_title">UPI ID for getting paid</string>
     <string name="account_setting_upi_empty">Add yours so friends can scan to pay you</string>
     <string name="account_setting_upi_click_label">Set up UPI</string>

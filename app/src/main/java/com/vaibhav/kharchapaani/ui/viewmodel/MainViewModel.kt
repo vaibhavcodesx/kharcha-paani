@@ -313,6 +313,14 @@ class MainViewModel(
     val askBeforeDiscarding: StateFlow<Boolean> = settings.askBeforeDiscarding
         .stateIn(viewModelScope, SharingStarted.Eagerly, true)
 
+    val instantMic: StateFlow<Boolean> = settings.instantMic
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    fun setInstantMic(instant: Boolean) {
+        if (fullBackupBlocksActions()) return
+        viewModelScope.launch { settings.setInstantMic(instant) }
+    }
+
     fun setAskBeforeDiscarding(ask: Boolean) {
         if (fullBackupBlocksActions()) return
         viewModelScope.launch { settings.setAskBeforeDiscarding(ask) }
@@ -862,7 +870,7 @@ class MainViewModel(
      * accepted its notice. Before that, voice goes through the phone's own recogniser only, and
      * nothing leaves the phone until the typed words reach the usual notice.
      */
-    val voiceToAiAllowed: Boolean get() = aiAvailable && aiNoticeAccepted.value
+    val voiceToAiAllowed: Boolean get() = aiAvailable && aiNoticeAccepted.value && !instantMic.value
 
     /** Friends' names, for the speech recogniser to listen for. */
     fun friendNames(): List<String> = people.value.map { it.name }
