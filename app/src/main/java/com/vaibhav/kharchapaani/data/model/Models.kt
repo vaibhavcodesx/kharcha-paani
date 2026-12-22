@@ -84,7 +84,9 @@ data class PersonLedgerItem(
     val subtitle: String,
     val amount: Double,
     val netChange: Double, // positive = person owes me more, negative = I owe person more / reduced debt
-    val isSettlement: Boolean
+    val isSettlement: Boolean,
+    /** The expense behind this line; null for payments, which can't be opened. */
+    val transactionId: Long? = null,
 )
 
 data class GroupWithDetails(

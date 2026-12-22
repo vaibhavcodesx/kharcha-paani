@@ -1428,7 +1428,8 @@ fun SplitFlowApp(
                 viewModel.closePersonLedger()
                 viewModel.openSettleUp(it)
             },
-            onDismiss = { viewModel.closePersonLedger() }
+            onDismiss = { viewModel.closePersonLedger() },
+            onOpenExpense = viewModel::openExpenseFromLedger,
         )
     }
 

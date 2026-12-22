@@ -1415,6 +1415,15 @@ class MainViewModel(
             }
     }
 
+    /** A line in a friend's history: opens that expense, and closes the history once it is open. */
+    fun openExpenseFromLedger(transactionId: Long) {
+        viewModelScope.launch {
+            val expense = ledgerRepo.fullTransactions.first().firstOrNull { it.transaction.id == transactionId } ?: return@launch
+            openEditTransaction(expense)
+            if (_isConfirmSheetOpen.value) closePersonLedger()
+        }
+    }
+
     fun openEditTransaction(fullTx: FullTransaction) {
         if (fullBackupBlocksActions()) return
         val tx = fullTx.transaction
