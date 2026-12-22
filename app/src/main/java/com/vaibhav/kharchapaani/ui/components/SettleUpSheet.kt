@@ -51,7 +51,7 @@ fun SettleUpSheet(
 ) {
     if (!isOpen || person == null) return
     KpModalSheet(onDismiss = onDismiss) {
-        SettleUpContent(person, suggestedAmount, groupOptions, onCreateGroup, onConfirm, upiPayee = upiPayee, hisaab = hisaab, onAsk = onAsk)
+        SettleUpContent(person, suggestedAmount, groupOptions, onCreateGroup, onConfirm, upiPayee = upiPayee, hisaab = hisaab, onAsk = onAsk, onPayLater = onDismiss)
     }
 }
 
@@ -72,6 +72,7 @@ fun SettleUpContent(
     // Ask-to-pay: what the friend owes, line by line (null when they owe nothing), and the share.
     hisaab: HisaabItemiser.Hisaab? = null,
     onAsk: ((amount: Double, message: String) -> Unit)? = null,
+    onPayLater: () -> Unit = {},
 ) {
     // suggestedAmount > 0: they owe me, so they're the one paying.
     val theyPaidLabel = stringResource(R.string.payment_they_paid, firstName(person.name))
@@ -152,6 +153,8 @@ fun SettleUpContent(
             note = note.ifBlank { defaultUpiNote },
             moneyComesToMe = theyPaid,
             modifier = Modifier.padding(top = Spacing.m),
+            onPaid = { if (value > Money.LARGE_AMOUNT) checkLargeAmount = true else record() }.takeIf { value > 0 && !needsGroup },
+            onPayLater = onPayLater,
         )
         RecordInGroupSection(
             otherPersonName = person.name,

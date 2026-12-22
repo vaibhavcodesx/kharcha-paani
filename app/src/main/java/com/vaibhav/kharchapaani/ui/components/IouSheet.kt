@@ -40,7 +40,7 @@ fun IouSheet(
 ) {
     if (!isOpen) return
     KpModalSheet(onDismiss = onDismiss) {
-        IouContent(people, groupOptionsFor, onCreateGroup, onConfirm, upiPayee = upiPayee)
+        IouContent(people, groupOptionsFor, onCreateGroup, onConfirm, upiPayee = upiPayee, onPayLater = onDismiss)
     }
 }
 
@@ -58,6 +58,7 @@ fun IouContent(
     modifier: Modifier = Modifier,
     // This account's UPI ID, for the code a friend scans when you borrow from them.
     upiPayee: UpiPayee? = null,
+    onPayLater: () -> Unit = {},
 ) {
     val lentLabel = stringResource(R.string.payment_you_lent)
     val borrowedLabel = stringResource(R.string.payment_you_borrowed)
@@ -149,6 +150,8 @@ fun IouContent(
                 note = reason.ifBlank { defaultUpiNote },
                 moneyComesToMe = !lent,
                 modifier = Modifier.padding(top = Spacing.m),
+                onPaid = { if (value > Money.LARGE_AMOUNT) checkLargeAmount = true else record() }.takeIf { missing == null },
+                onPayLater = onPayLater,
             )
         }
         RecordInGroupSection(
