@@ -1282,4 +1282,20 @@
     <string name="widget_hide_setting_title">Hide amounts on widgets</string>
     <string name="widget_hide_setting_detail">Home-screen widgets show dots instead of money</string>
     <string name="widget_hidden_balance">Amounts hidden</string>
+    <string name="tutorial_skip">Skip</string>
+    <string name="tutorial_next">Next</string>
+    <string name="tutorial_start">Start</string>
+    <string name="tutorial_position">%1$d of %2$d</string>
+    <string name="tutorial_setting_title">How Kharcha Paani works</string>
+    <string name="tutorial_setting_detail">Five short cards on the main features</string>
+    <string name="tutorial_add_title">Add an expense in a second</string>
+    <string name="tutorial_add_body">Type or say it, like \"chai 40 gpay\". AI can read bills and statements, and you check every entry before saving.</string>
+    <string name="tutorial_split_title">Split with friends</string>
+    <string name="tutorial_split_body">Add friends, even without the app. Split equally, by amount, or by items from a bill photo.</string>
+    <string name="tutorial_group_title">Groups and trips</string>
+    <string name="tutorial_group_body">Make a group, invite people with a link or a QR code, and see who owes whom.</string>
+    <string name="tutorial_settle_title">Settle up</string>
+    <string name="tutorial_settle_body">Pay a friend through your own UPI app, then record it. Kharcha Paani never holds or moves money.</string>
+    <string name="tutorial_control_title">You are in control</string>
+    <string name="tutorial_control_body">It works without an account. Turn AI off in Settings any time, and delete your data whenever you want.</string>
 </resources>

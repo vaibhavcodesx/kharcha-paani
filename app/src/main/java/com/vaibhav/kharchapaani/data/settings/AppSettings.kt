@@ -43,6 +43,13 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
         store.edit { it[INSTANT_MIC] = instant }
     }
 
+    /** The five-card introduction has been skipped or finished on this phone. */
+    val tutorialSeen: Flow<Boolean> = store.data.map { it[TUTORIAL_SEEN] ?: false }
+
+    suspend fun setTutorialSeen() {
+        store.edit { it[TUTORIAL_SEEN] = true }
+    }
+
     /** Whether the people in a split see this account's bill photos (docs/designs/bill-photo-sync.md). On by default. */
     val shareBillPhotos: Flow<Boolean> = store.data.map { it[SHARE_BILL_PHOTOS] ?: true }
 
@@ -253,6 +260,7 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
         val AI_USAGE_DAY = stringPreferencesKey("ai_usage_day")
         val AI_USAGE_COUNT = intPreferencesKey("ai_usage_count")
         fun categoryPrefsKey(userId: String) = stringPreferencesKey("category_prefs_$userId")
+        val TUTORIAL_SEEN = booleanPreferencesKey("tutorial_seen")
         val ASK_BEFORE_DISCARDING = booleanPreferencesKey("ask_before_discarding")
         val SHARE_BILL_PHOTOS = booleanPreferencesKey("share_bill_photos")
         val INSTANT_MIC = booleanPreferencesKey("instant_mic")
