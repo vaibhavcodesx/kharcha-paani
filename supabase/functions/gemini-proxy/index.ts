@@ -22,7 +22,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2.49.4";
 import { cleanStatementReply } from "./statement.ts";
 import { checkRequest, type Feature } from "./request_policy.ts";
 import { findAudio, transcribe, withTranscript } from "./sarvam.ts";
-import { fromGroqChat, GROQ_FALLBACK_GEMINI, GROQ_MODELS, GROQ_TIMEOUT_MS, toGroqChat } from "./groq.ts";
+import { askGroq, GROQ_FALLBACK_GEMINI, GROQ_MODELS } from "./groq.ts";
 
 /**
  * The Gemini models the app uses: 1.7's main one and its lighter fallback, and 1.6's main one, so
@@ -42,32 +42,13 @@ function refuse(status: number, reason: string, message: string): Response {
 }
 
 /** Groq's answer as a generateContent envelope, or null when Groq can't give one (Gemini answers). */
-async function viaGroq(groqModel: string, body: string): Promise<Record<string, unknown> | null> {
+async function viaGroq(groqModels: readonly string[], body: string): Promise<Record<string, unknown> | null> {
   const key = Deno.env.get("GROQ_API_KEY");
   if (!key) {
     console.warn("GROQ_API_KEY isn't set; quick add goes to Gemini");
     return null;
   }
-  const chat = toGroqChat(body, groqModel);
-  if (!chat) return null;
-  try {
-    const groq = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-      method: "POST",
-      headers: { "content-type": "application/json", "authorization": `Bearer ${key}` },
-      body: JSON.stringify(chat),
-      signal: AbortSignal.timeout(GROQ_TIMEOUT_MS),
-    });
-    const text = await groq.text();
-    if (!groq.ok) {
-      // The status only, as for Gemini.
-      console.warn(`Groq ${groqModel} answered HTTP ${groq.status}; quick add goes to Gemini`);
-      return null;
-    }
-    return fromGroqChat(text);
-  } catch (e) {
-    console.warn(`Groq ${groqModel} didn't answer (${e instanceof Error ? e.name : "error"}); quick add goes to Gemini`);
-    return null;
-  }
+  return await askGroq(groqModels, body, key);
 }
 
 async function viaGemini(model: string, body: string, feature: string): Promise<Response> {
@@ -99,12 +80,12 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return refuse(405, "METHOD_NOT_ALLOWED", "POST only");
 
   const model = new URL(req.url).pathname.match(/\/models\/([^/:]+):generateContent$/)?.[1];
-  const groqModel = model ? GROQ_MODELS[model] : undefined;
-  if (!model || !(MODELS.has(model) || groqModel)) return refuse(404, "NOT_FOUND", "unknown model");
+  const groqModels = model ? GROQ_MODELS[model] : undefined;
+  if (!model || !(MODELS.has(model) || groqModels)) return refuse(404, "NOT_FOUND", "unknown model");
   const feature = req.headers.get("x-kp-feature") ?? "";
   if (!FEATURES.has(feature)) return refuse(400, "INVALID_ARGUMENT", "unknown feature");
   // Groq is for typed lines only; a bill or a statement through it would be refused or misread.
-  if (groqModel && feature !== "quick_add") return refuse(400, "INVALID_ARGUMENT", "that model is for quick add only");
+  if (groqModels && feature !== "quick_add") return refuse(400, "INVALID_ARGUMENT", "that model is for quick add only");
   const authorization = req.headers.get("authorization");
   if (!authorization) return refuse(401, "UNAUTHENTICATED", "sign in first");
 
@@ -129,7 +110,7 @@ Deno.serve(async (req) => {
   }
   if (allowed !== true) return refuse(429, "DAILY_CAP", "That's today's AI reads used up.");
 
-  if (groqModel) {
+  if (groqModels) {
     // A spoken line: Sarvam writes it down first. If it can't, Gemini hears the audio itself.
     let line = body;
     const audio = findAudio(body);
@@ -138,7 +119,7 @@ Deno.serve(async (req) => {
       const heard = await transcribe(sarvamKey, audio.mimeType, audio.data);
       if (heard) line = withTranscript(body, audio.index, heard);
     }
-    const answered = await viaGroq(groqModel, line);
+    const answered = await viaGroq(groqModels, line);
     if (answered) return reply(200, answered);
     // Groq couldn't (no key, busy, slow, down): the same request to Gemini, on the same read.
     return await viaGemini(GROQ_FALLBACK_GEMINI, body, feature);
