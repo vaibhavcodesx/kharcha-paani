@@ -149,6 +149,7 @@ import com.vaibhav.kharchapaani.ui.groups.SharedGroupsController
 import com.vaibhav.kharchapaani.ui.groups.SharedGroupsViewModel
 import com.vaibhav.kharchapaani.ui.friends.FriendQrSheet
 import com.vaibhav.kharchapaani.ui.friends.FriendsController
+import com.vaibhav.kharchapaani.ui.friends.FriendsState
 import com.vaibhav.kharchapaani.ui.components.IouSheet
 import com.vaibhav.kharchapaani.ui.components.AiNoticeSheet
 import com.vaibhav.kharchapaani.ui.components.PersonLedgerSheet
@@ -552,7 +553,6 @@ private fun LoadingBrandMark() {
 fun SplitFlowApp(
     viewModel: MainViewModel,
     sharedGroups: SharedGroupsController,
-    friends: FriendsController,
     selfProfileId: String,
     authUiState: AuthUiState,
     onRetryProfile: () -> Unit,
@@ -566,6 +566,8 @@ fun SplitFlowApp(
     onUseLocal: () -> Unit = {},
     onDeleteLocalLedger: () -> Unit = {},
     lastSyncError: String? = null,
+    /** Friends by QR. Absent in tests that don't exercise it. */
+    friends: FriendsController? = null,
 ) {
     var isAccountSheetOpen by rememberSaveable { mutableStateOf(false) }
     var isDeleteAccountOpen by rememberSaveable { mutableStateOf(false) }
@@ -659,7 +661,7 @@ fun SplitFlowApp(
     val statusMessage by viewModel.statusMessage.collectAsStateWithLifecycle()
 
     val sharedGroupsState by sharedGroups.state.collectAsStateWithLifecycle()
-    val friendsState by friends.state.collectAsStateWithLifecycle()
+    val friendsState = friends?.state?.collectAsStateWithLifecycle()?.value ?: FriendsState()
 
     val context = LocalContext.current
 
@@ -1453,8 +1455,8 @@ fun SplitFlowApp(
                 onRevokeInvite = { sharedGroups.revokeInvite() },
                 onResetInvite = { sharedGroups.resetInvite(group) },
                 addableFriends = friendsState.friends.filter { friend -> details.members.none { it.profileId == friend.profileId } },
-                onLoadFriends = friends::refresh,
-                onAddFriendToGroup = { friends.addToGroup(group.remoteId, it) },
+                onLoadFriends = { friends?.refresh() },
+                onAddFriendToGroup = friends?.let { c -> { c.addToGroup(group.remoteId, it) } },
                 friendsMessage = friendsState.message.takeIf { !friendsState.isOpen },
                 onSetArchived = { sharedGroups.setArchived(group, it) },
                 onLeave = { sharedGroups.leaveGroup(group) { viewModel.dismissGroupDetail() } },
@@ -1507,20 +1509,24 @@ fun SplitFlowApp(
         },
         onDismiss = { viewModel.dismissAddFriend() },
         takenColours = phoneColours,
-        onUseQr = {
-            viewModel.dismissAddFriend()
-            friends.open()
+        onUseQr = friends?.let {
+            {
+                viewModel.dismissAddFriend()
+                it.open()
+            }
         },
     )
 
-    FriendQrSheet(
-        state = friendsState,
-        onScanned = friends::onScanned,
-        onConfirmPending = friends::confirmPending,
-        onShare = { link -> shareFriendLink(context, link) },
-        onRemove = friends::remove,
-        onDismiss = friends::dismiss,
-    )
+    if (friends != null) {
+        FriendQrSheet(
+            state = friendsState,
+            onScanned = friends::onScanned,
+            onConfirmPending = friends::confirmPending,
+            onShare = { link -> shareFriendLink(context, link) },
+            onRemove = friends::remove,
+            onDismiss = friends::dismiss,
+        )
+    }
 
     // Once, before the first thing goes to Gemini (plan T1.10).
     val isAiNoticeOpen by viewModel.isAiNoticeOpen.collectAsStateWithLifecycle()
