@@ -1,6 +1,8 @@
 package com.vaibhav.kharchapaani.data.repository
 
 import androidx.room.withTransaction
+import com.vaibhav.kharchapaani.domain.BackupBudget
+import com.vaibhav.kharchapaani.data.db.entity.BudgetEntity
 import com.vaibhav.kharchapaani.data.db.AppDatabase
 import com.vaibhav.kharchapaani.data.db.entity.GroupEntity
 import com.vaibhav.kharchapaani.data.db.entity.GroupMemberEntity
@@ -158,6 +160,7 @@ class LocalBackupRepository(private val db: AppDatabase) {
                     )
                 },
                 settings = settings,
+                budgets = db.budgetDao().getAllDirect().map { BackupBudget(it.category, it.amount, it.updatedAt) },
             )
         }
 
@@ -225,6 +228,17 @@ class LocalBackupRepository(private val db: AppDatabase) {
                 )
                 groupIdOf[key] = groupId
                 report = report.copy(groupsAdded = report.groupsAdded + 1)
+            }
+
+            // Additive like the rest: a budget already set here wins over the file's.
+            val budgeted = db.budgetDao().getAllDirect().map { it.category }.toMutableSet()
+            for (budget in backup.budgets) {
+                if (!budgeted.add(budget.category)) {
+                    report = report.copy(budgetsSkipped = report.budgetsSkipped + 1)
+                    continue
+                }
+                db.budgetDao().put(BudgetEntity(budget.category, budget.amount, budget.updatedAt))
+                report = report.copy(budgetsAdded = report.budgetsAdded + 1)
             }
 
             val subKeys = db.subscriptionDao().getAllDirect()

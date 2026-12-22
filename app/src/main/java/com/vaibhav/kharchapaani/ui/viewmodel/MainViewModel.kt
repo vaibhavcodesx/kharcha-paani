@@ -3340,7 +3340,7 @@ class MainViewModel(
     private suspend fun fullTargetAvailable(backup: EverythingBackup): Boolean = withContext(Dispatchers.IO) {
         if (!isLocal || LedgerMode(getApplication()).guestOrNull()?.id != userId) return@withContext false
         val tables = listOf("people", "groups", "group_members", "transactions", "splits", "split_shares",
-            "settlements", "subscriptions", "payment_asks", "receipts", "sync_meta", "pending_remote_deletes")
+            "settlements", "subscriptions", "payment_asks", "receipts", "budgets", "sync_meta", "pending_remote_deletes")
         val empty = db.withTransaction {
             tables.all { table -> db.openHelper.writableDatabase.query("SELECT EXISTS(SELECT 1 FROM `$table` LIMIT 1)").use {
                 check(it.moveToFirst()); it.getInt(0) == 0
