@@ -36,6 +36,13 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
     /** Whether closing a sheet with unsaved input asks first (backlog item 2). On unless turned off. */
     val askBeforeDiscarding: Flow<Boolean> = store.data.map { it[ASK_BEFORE_DISCARDING] ?: true }
 
+    /** The mic shows words as they're said (Android's recogniser) instead of sending audio to the AI. Off unless turned on. */
+    val instantMic: Flow<Boolean> = store.data.map { it[INSTANT_MIC] ?: false }
+
+    suspend fun setInstantMic(instant: Boolean) {
+        store.edit { it[INSTANT_MIC] = instant }
+    }
+
     /** Whether the people in a split see this account's bill photos (docs/designs/bill-photo-sync.md). On by default. */
     val shareBillPhotos: Flow<Boolean> = store.data.map { it[SHARE_BILL_PHOTOS] ?: true }
 
@@ -248,6 +255,7 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
         fun categoryPrefsKey(userId: String) = stringPreferencesKey("category_prefs_$userId")
         val ASK_BEFORE_DISCARDING = booleanPreferencesKey("ask_before_discarding")
         val SHARE_BILL_PHOTOS = booleanPreferencesKey("share_bill_photos")
+        val INSTANT_MIC = booleanPreferencesKey("instant_mic")
         // "_groq": 1.7 added Groq for typed lines, so everyone who accepted the Gemini-only notice
         // sees the new one once before anything reaches Groq. The old key is left unread.
         val AI_NOTICE_ACCEPTED = booleanPreferencesKey("ai_notice_accepted_groq")
