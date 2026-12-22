@@ -87,7 +87,8 @@ class ActivitySearchTest {
         screen.cancel()
         val job = vm.viewModelScope.coroutineContext[Job]!!
         store.clear()
-        job.cancelAndJoin()
+        // Not join(): the job finishes on the test dispatcher, which only until() runs.
+        until { job.isCompleted }
         db.close()
         Dispatchers.resetMain()
     }
