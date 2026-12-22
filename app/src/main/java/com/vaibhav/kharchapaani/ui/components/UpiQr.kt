@@ -1,5 +1,8 @@
 package com.vaibhav.kharchapaani.ui.components
 
+import com.vaibhav.kharchapaani.domain.UpiReturn
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.Lifecycle
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -115,7 +118,20 @@ fun UpiPaymentCard(
     amount: Double? = null,
     note: String? = null,
     payingFromThisPhone: Boolean = false,
+    // Set where the payment can be recorded: coming back from the UPI app then asks if it went through.
+    onPaid: (() -> Unit)? = null,
+    onPayLater: () -> Unit = {},
 ) {
+    var upiReturn by rememberSaveable { mutableStateOf(UpiReturn.Idle) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { upiReturn = upiReturn.hidden() }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { upiReturn = upiReturn.returned() }
+    if (upiReturn == UpiReturn.Asking && onPaid != null && amount != null) {
+        UpiReturnDialog(Money.format(amount)) { answer ->
+            upiReturn = upiReturn.answered()
+            if (answer.records) onPaid()
+            if (answer == UpiReturn.Answer.Later) onPayLater()
+        }
+    }
     // Two codes, because both get used: the exact one settles the debt in a tap, and the open one
     // is what you want when the amount on screen isn't the amount being handed over — a part
     // payment, or a round number. Scanning the wrong one silently pays the wrong amount, so the
@@ -188,6 +204,7 @@ fun UpiPaymentCard(
                     // A chooser rather than the default handler: most phones have several UPI apps
                     // and only one of them has the money in it.
                     context.startActivity(Intent.createChooser(intent, context.getString(R.string.upi_copy_chooser)))
+                    upiReturn = upiReturn.opened()
                 } catch (e: ActivityNotFoundException) {
                     // No UPI app at all. The QR and the copyable ID above still work, so this is a
                     // dead end rather than a failure worth interrupting anyone over.

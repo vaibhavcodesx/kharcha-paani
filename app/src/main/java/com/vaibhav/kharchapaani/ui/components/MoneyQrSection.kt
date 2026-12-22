@@ -36,6 +36,8 @@ fun MoneyQrSection(
     note: String,
     moneyComesToMe: Boolean,
     modifier: Modifier = Modifier,
+    onPaid: (() -> Unit)? = null,
+    onPayLater: () -> Unit = {},
 ) {
     val myCodeLabel = stringResource(R.string.upi_copy_your_code)
     val theirCodeLabel = stringResource(R.string.upi_copy_their_code, person.name.trim().substringBefore(' ').ifEmpty { person.name })
@@ -63,6 +65,9 @@ fun MoneyQrSection(
                 note = note,
                 // Only their code is one this phone pays into.
                 payingFromThisPhone = !showMine,
+                // Paying their code while the sheet says they paid you would record it backwards.
+                onPaid = onPaid.takeUnless { moneyComesToMe },
+                onPayLater = onPayLater,
             )
             payee != null -> Text(
                 if (showMine) stringResource(R.string.upi_copy_amount_mine) else stringResource(R.string.upi_copy_amount_theirs, firstName),

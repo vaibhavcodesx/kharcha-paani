@@ -681,6 +681,11 @@
     <string name="upi_copy_copy">Copy</string>
     <string name="upi_copy_pay">Pay %1$s in a UPI app</string>
     <string name="upi_copy_chooser">Pay with</string>
+    <string name="upi_return_title">Did the payment go through?</string>
+    <string name="upi_return_body">Yes records %1$s. No or Later records nothing.</string>
+    <string name="upi_return_yes">Yes, record it</string>
+    <string name="upi_return_no">No</string>
+    <string name="upi_return_later">Later</string>
     <!-- Additional screen strings. -->
     <string name="bill_photo_copy_label">Bill photo</string>
     <string name="bill_photo_copy_add_description">Add a bill photo</string>
