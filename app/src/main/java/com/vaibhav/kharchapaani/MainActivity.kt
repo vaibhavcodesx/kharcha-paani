@@ -99,7 +99,9 @@ import com.vaibhav.kharchapaani.ui.session.AccountSession
 import com.vaibhav.kharchapaani.ui.session.CloudAuthOwner
 import com.vaibhav.kharchapaani.ui.session.GuestDeletion
 import com.vaibhav.kharchapaani.ui.session.LocalSignInState
+import com.vaibhav.kharchapaani.data.settings.AppSettings
 import com.vaibhav.kharchapaani.data.settings.LedgerMode
+import com.vaibhav.kharchapaani.ui.tutorial.TutorialDialog
 import com.vaibhav.kharchapaani.data.settings.PrivacyPrefs
 import com.vaibhav.kharchapaani.ui.lock.AppLockGate
 import com.vaibhav.kharchapaani.ui.lock.AppLockOffer
@@ -440,11 +442,18 @@ class MainActivity : ComponentActivity() {
                     lastSyncError = lastSyncError,
                 )
                 }
+                // The introduction, once. Not over an invite link or something shared to the app.
+                val openedPlainly = remember { queuedIntent == null || queuedIntent.action == Intent.ACTION_MAIN }
+                val settings = remember { AppSettings(this@MainActivity) }
+                val tutorialSeen by remember(settings) { settings.tutorialSeen }.collectAsStateWithLifecycle(initialValue = true)
+                val tutorialScope = rememberCoroutineScope()
+                if (openedPlainly && !tutorialSeen) TutorialDialog(onDone = { tutorialScope.launch { settings.setTutorialSeen() } })
                 var offerLock by remember {
                     mutableStateOf(!session.isLocal && !privacy.appLock && !privacy.appLockOffered &&
                         hasScreenLock(this@MainActivity))
                 }
-                if (offerLock) AppLockOffer(
+                // One question at a time: the lock offer waits for the introduction to finish.
+                if (offerLock && tutorialSeen) AppLockOffer(
                     onTurnOn = {
                         privacy.appLock = true
                         privacy.appLockOffered = true

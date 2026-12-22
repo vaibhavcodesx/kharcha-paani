@@ -59,6 +59,7 @@ import com.vaibhav.kharchapaani.data.settings.PrivacyPrefs
 import com.vaibhav.kharchapaani.ui.lock.hasScreenLock
 import com.vaibhav.kharchapaani.ui.lock.rememberDeviceAuth
 import com.vaibhav.kharchapaani.widget.SplitFlowWidgetProvider
+import com.vaibhav.kharchapaani.ui.tutorial.TutorialDialog
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
@@ -592,6 +593,7 @@ fun AccountSheetContent(
                 )
             }
             PrivacyRows()
+            TutorialRow()
             SettingRow(
                 title = stringResource(R.string.bill_photo_share_title),
                 detail = stringResource(R.string.bill_photo_share_detail),
@@ -1139,3 +1141,15 @@ private fun privacySwitchColors() = SwitchDefaults.colors(
     uncheckedThumbColor = MutedWarmGray,
     uncheckedBorderColor = OutlineInteractive,
 )
+
+@Composable
+private fun TutorialRow() {
+    var open by remember { mutableStateOf(false) }
+    SettingRow(
+        title = stringResource(R.string.tutorial_setting_title),
+        detail = stringResource(R.string.tutorial_setting_detail),
+        position = RowPosition.Middle,
+        modifier = Modifier.clickable { open = true }.testTag("setting_tutorial"),
+    ) {}
+    if (open) TutorialDialog(onDone = { open = false })
+}
