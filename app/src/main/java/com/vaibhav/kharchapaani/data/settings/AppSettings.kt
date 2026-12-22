@@ -266,7 +266,7 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
         val INSTANT_MIC = booleanPreferencesKey("instant_mic")
         // "_groq": 1.7 added Groq for typed lines, so everyone who accepted the Gemini-only notice
         // sees the new one once before anything reaches Groq. The old key is left unread.
-        val AI_NOTICE_ACCEPTED = booleanPreferencesKey("ai_notice_accepted_groq")
+        val AI_NOTICE_ACCEPTED = booleanPreferencesKey("ai_notice_accepted_sarvam")
         val REMINDER_ENABLED = booleanPreferencesKey("reminder_enabled")
         val REMINDER_MINUTE = intPreferencesKey("reminder_minute_of_day")
         /** The old single flag; read only to carry it over into [NOTIFICATION_PERMISSION_ASKS]. */

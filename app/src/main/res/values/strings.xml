@@ -358,6 +358,27 @@
         <item quantity="other">%1$d subscriptions</item>
     </plurals>
     <!-- Additional screen strings. -->
+    <string name="friend_qr_entry">Use a QR code instead</string>
+    <string name="friend_qr_title">Add a friend by QR</string>
+    <string name="friend_qr_supporting">Show this to your friend, or scan theirs. You\'ll be on each other\'s list, and can put each other straight into a group.</string>
+    <string name="friend_qr_pending">Someone sent you their friend link. Add them only if you know who it came from: you\'ll each be able to add the other to groups.</string>
+    <string name="friend_qr_confirm">Add as friend</string>
+    <string name="friend_qr_scan">Scan their QR</string>
+    <string name="friend_qr_wait">One moment</string>
+    <string name="friend_qr_share">Send my link instead</string>
+    <string name="friend_qr_share_text">Add me on Kharcha Paani: %1$s (works for 24 hours)</string>
+    <string name="friend_qr_description">My friend QR code</string>
+    <string name="friend_qr_list">ADDED BY QR</string>
+    <string name="friend_qr_remove">Unlink</string>
+    <string name="friend_qr_unnamed">Friend</string>
+    <string name="friend_qr_added">%1$s is on your friend list.</string>
+    <string name="friend_qr_in_group">%1$s is in the group now.</string>
+    <string name="friend_qr_expired">That code doesn\'t work. Ask them to open their QR again.</string>
+    <string name="friend_qr_not_one">That isn\'t a friend code.</string>
+    <string name="friend_qr_needs_account">Sign in to add friends by QR.</string>
+    <string name="friend_qr_permission_reason">The camera reads your friend\'s QR code. Nothing is photographed or saved.</string>
+    <string name="friend_qr_add_to_group">Add a friend</string>
+    <string name="friend_qr_none_to_add">No one to add yet. Friends you add by QR show up here.</string>
     <string name="friend_form_add">Add friend</string>
     <string name="friend_form_disabled">Type their name</string>
     <string name="friend_form_title">Add a friend</string>
@@ -736,8 +757,8 @@
     <string name="ai_display_answermessageresource_needssignin">Sign out and back in to use AI answers again.</string>
     <string name="ai_display_notice_got_it">Got it</string>
     <string name="ai_display_notice_manual">Type it myself</string>
-    <string name="ai_display_notice_title">Groq reads typed quick adds, and Google Gemini reads bills, statements and voice</string>
-    <string name="ai_display_notice_body">That\'s how the app fills in amounts for you. Groq doesn\'t use what it reads to train its models. While Kharcha Paani is free, Google may use what\'s sent to improve Gemini, and its reviewers may see it. It\'s never shown to other users, and we never sell your data. Prefer not to? Type entries yourself: everything else works the same.</string>
+    <string name="ai_display_notice_title">Sarvam hears voice entries, Groq reads quick adds, and Google Gemini reads bills and statements</string>
+    <string name="ai_display_notice_body">That\'s how the app fills in amounts for you. Groq doesn\'t use what it reads to train its models. If Sarvam or Groq can\'t answer, Google Gemini does. While Kharcha Paani is free, Google may use what\'s sent to improve Gemini, and its reviewers may see it. It\'s never shown to other users, and we never sell your data. Prefer not to? Type entries yourself: everything else works the same.</string>
     <string name="ai_display_quickadd_offline">You\'re offline, so this is a best guess from your words. Check it before saving.</string>
     <string name="ai_display_quickadd_ratelimited">The AI is busy right now, so this is a best guess from your words. Check it before saving.</string>
     <string name="ai_display_quickadd_keyrefused">The AI isn\'t available in this copy, so this is a best guess from your words. Check it before saving.</string>

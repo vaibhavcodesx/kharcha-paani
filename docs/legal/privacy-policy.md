@@ -60,8 +60,8 @@ account is lost.
 
 **The microphone.** Only when you tap the mic button to say an entry, and only while the listening
 bar is on screen. If you've accepted the AI notice and you're online, the app records what you say
-(up to 30 seconds) in the phone's memory and sends that audio, once, to Google Gemini through our
-server, which reads it and hands back the entry. The recording is not saved on your phone, and we
+(up to 30 seconds) in the phone's memory and sends that audio, once, through our
+server to Sarvam AI, which turns it into text (or to Google Gemini if Sarvam cannot), and hands back the entry. The recording is not saved on your phone, and we
 don't keep it. Otherwise (offline, or before you've accepted the notice) your phone's own speech
 service turns your words into text and the app receives only the text. You can always type instead,
 and you can refuse the microphone permission: the mic button then asks you to type instead. Before the first request the app explains why it needs the
@@ -93,13 +93,18 @@ us.
   By default Groq does not keep what it processes for inference. It may keep logs of requests for up to 30 days, in
   the United States, only to troubleshoot failures or investigate abuse (see Groq's data documentation at
   console.groq.com/docs/your-data).
-- **Google Gemini** reads what you choose to have read: spoken voice audio (sent as audio, see
-  "The microphone" above), a bill photo, a bank or UPI statement, or spending summaries behind an
+- **Sarvam AI** (India) turns a spoken entry into text: the short voice clip is sent through our proxy
+  and Sarvam returns the words, which are then read like a typed line. See Sarvam's privacy policy at
+  sarvam.ai for how long it keeps what it receives. If Sarvam cannot answer, Gemini hears the clip instead.
+- **Google Gemini** reads what you choose to have read: a spoken voice clip when Sarvam cannot, a bill photo, a bank or UPI statement, or spending summaries behind an
   Insights question or trip read. That's how the app fills in amounts for you. **While Kharcha Paani
   is free it uses Gemini's free tier, so Google may use what's sent to improve its products, and
   Google's reviewers may see it.** The app tells you this once, before the first time anything is sent,
   and you can always type entries yourself instead: everything else works the same. You can also turn
   off AI entirely in Settings. What Gemini reads is never shown to other users.
+- **Friends by QR.** If you add someone by their QR code or friend link, our server records that the two of
+  you are friends, so either of you can add the other to a group you are in. Either of you can unlink, and
+  it is deleted with your account.
 - **Google Sign-In** confirms who you are when you sign in.
 - **Firebase Crashlytics** (Google) receives a report when the app crashes or hits a serious error:
   what went wrong in the code, the app version and the phone model and Android version. It never

@@ -16,6 +16,7 @@ is archived in [`docs/history/prd-status-log-2026-09.md`](docs/history/prd-statu
 ## [1.8.0] - 2026-12-22
 
 ### Added
+- Friends by QR: show your code or scan theirs, then add each other straight into a group. Invite and friend links are web links that open the app. (server SQL and site pages, applied separately by the owner)
 - A short, skippable introduction to the main features, shown once and reopenable from Settings.
 - **(server, applied)** `20261119000000_app_config.sql`: a one-row `public.app_config` with `min_version_code` and `recommended_version_code`, readable by anyone, writable only from the dashboard. The app reads it at the start of each sync pass and, below the minimum, stops syncing (reading and exporting still work). Both default to 0, so applying it changes nothing until the owner raises the number (S-06, #299).
 - Launch audit of 2026-11-17 in `docs/audits/2026-11-17/`: security, Play Store readiness, international readiness, UX and feature gaps, and engineering, with a prioritised backlog (docs only).
@@ -47,6 +48,7 @@ is archived in [`docs/history/prd-status-log-2026-09.md`](docs/history/prd-statu
 - Settings has "Words as you speak": the mic shows what it hears while you talk, using your phone's own recogniser.
 
 ### Changed
+- Voice entries are written down by Sarvam, which handles Hindi, English and Hinglish quickly, and are then read like a typed line. Gemini takes over if Sarvam cannot. The AI notice names Sarvam and shows once more. (server, deployed separately by the owner)
 - The local SQL test runner has a stand-in for Supabase Storage, so it can replay the bill-photo migration again.
 - (server, deployed separately by the owner) The AI function checks each request before forwarding it: the feature is taken from the request itself, the size and shape are limited per feature, and only the fields the app sends are passed on. Eight new tests (hardening, #296). Further steps of #296 follow separately.
 - (server, applied) `20261119000200_profiles_column_grants.sql`: signed-in people can write only the four profile columns the app writes (name, emoji, UPI ID, colour) on their own row; every other column is read-only through the API. 15 local checks pass (S-04, #297).

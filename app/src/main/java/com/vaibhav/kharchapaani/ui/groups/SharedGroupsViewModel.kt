@@ -9,8 +9,10 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.vaibhav.kharchapaani.data.db.AppDatabase
 import com.vaibhav.kharchapaani.data.remote.SupabaseClientProvider
 import com.vaibhav.kharchapaani.data.repository.LedgerRepository
+import com.vaibhav.kharchapaani.data.sync.SupabaseFriendRemote
 import com.vaibhav.kharchapaani.data.sync.SupabaseGroupMembershipRemote
 import com.vaibhav.kharchapaani.data.sync.SyncScheduler
+import com.vaibhav.kharchapaani.ui.friends.FriendsController
 
 /** Account-scoped owner of [SharedGroupsController]; lives in the signed-in account's ViewModelStore. */
 class SharedGroupsViewModel(
@@ -22,9 +24,19 @@ class SharedGroupsViewModel(
 
     private val requestSync = { if (!isLocal) SyncScheduler.requestSync(application, userId) }
 
+    private val repository = LedgerRepository(db, onLocalTransactionChange = requestSync, selfProfileId = if (isLocal) null else userId, localMode = isLocal)
+
+    val friends = FriendsController(
+        scope = viewModelScope,
+        repository = repository,
+        remote = if (isLocal) null else SupabaseFriendRemote(SupabaseClientProvider.get(application)),
+        requestSync = requestSync,
+        resolveText = { id, args -> application.getString(id, *args) },
+    )
+
     val controller = SharedGroupsController(
         scope = viewModelScope,
-        repository = LedgerRepository(db, onLocalTransactionChange = requestSync, selfProfileId = if (isLocal) null else userId, localMode = isLocal),
+        repository = repository,
         remote = if (isLocal) null else SupabaseGroupMembershipRemote(SupabaseClientProvider.get(application)),
         selfProfileId = userId,
         requestSync = requestSync,

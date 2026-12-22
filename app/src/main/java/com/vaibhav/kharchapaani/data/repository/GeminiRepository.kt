@@ -245,7 +245,9 @@ class GeminiRepository(
             textPart(textPrompt(null, knownFriends, choices, today)),
             JSONObject().put("inlineData", JSONObject().put("mimeType", "audio/wav").put("data", Base64.encodeToString(wav, Base64.NO_WRAP))),
         )
-        when (val outcome = call(jsonRequest(parts, temperature = 0.1, json = true, thinking = QUICK_THINKING), FEATURE_QUICK_ADD, AUDIO_TIMEOUT_SECONDS, "voice")) {
+        // Through the typed-line route: the proxy has the speech written down first, and falls back to
+        // Gemini hearing the audio.
+        when (val outcome = call(jsonRequest(parts, temperature = 0.1, json = true, thinking = QUICK_THINKING), FEATURE_QUICK_ADD, AUDIO_TIMEOUT_SECONDS, "voice", TEXT_MODEL)) {
             is CallOutcome.Failed -> TextParseOutcome(nothing, outcome.reason)
             is CallOutcome.Ok -> {
                 val parsed = outcome.json() ?: return@withContext TextParseOutcome(nothing, AiFailure.Unreadable)

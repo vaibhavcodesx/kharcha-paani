@@ -14,6 +14,7 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -57,9 +58,9 @@ private val ColourNames = listOf("Sand", "Lime", "Green", "Mint", "Sky", "Violet
 val FriendColours: List<Pair<String, String>> = PersonColours.palette.zip(ColourNames)
 
 @Composable
-fun AddFriendSheet(isOpen: Boolean, onAdd: (name: String, colorHex: String) -> Unit, onDismiss: () -> Unit, takenColours: List<String> = emptyList()) {
+fun AddFriendSheet(isOpen: Boolean, onAdd: (name: String, colorHex: String) -> Unit, onDismiss: () -> Unit, takenColours: List<String> = emptyList(), onUseQr: (() -> Unit)? = null) {
     if (!isOpen) return
-    KpModalSheet(onDismiss = onDismiss) { AddFriendContent(onAdd, takenColours = takenColours) }
+    KpModalSheet(onDismiss = onDismiss) { AddFriendContent(onAdd, takenColours = takenColours, onUseQr = onUseQr) }
 }
 
 /** A friend is just a name and a colour; the avatar previews both as you type. */
@@ -70,6 +71,7 @@ fun AddFriendContent(
     modifier: Modifier = Modifier,
     // The colours of everyone already on this phone, you included: the field keeps clear of them.
     takenColours: List<String> = emptyList(),
+    onUseQr: (() -> Unit)? = null,
 ) {
     val taken = remember(takenColours) { takenColours.mapNotNull(Hues::slotOf) }
     var name by rememberSaveable { mutableStateOf("") }
@@ -95,6 +97,11 @@ fun AddFriendContent(
             title = stringResource(R.string.friend_form_title),
             supporting = stringResource(R.string.friend_form_supporting),
         )
+        if (onUseQr != null) {
+            TextButton(onClick = onUseQr, modifier = Modifier.padding(bottom = Spacing.s)) {
+                Text(stringResource(R.string.friend_qr_entry))
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.m)) {
             PersonAvatar(name = name.ifBlank { "?" }, colorHex = colour, size = 56.dp)
             SheetRow(label = stringResource(R.string.friend_form_name), modifier = Modifier.weight(1f)) {

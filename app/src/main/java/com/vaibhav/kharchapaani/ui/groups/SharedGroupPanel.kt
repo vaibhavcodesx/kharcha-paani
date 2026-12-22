@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.vaibhav.kharchapaani.data.sync.LinkedFriend
 import com.vaibhav.kharchapaani.data.db.entity.GroupEntity
 import com.vaibhav.kharchapaani.data.db.entity.PersonEntity
 import com.vaibhav.kharchapaani.data.db.entity.SyncState
@@ -88,6 +89,11 @@ fun SharedGroupPanel(
     /** What I am owed (positive) or owe (negative) in this group, in rupees. Shown before leaving. */
     myBalance: Double = 0.0,
     onResetInvite: (() -> Unit)? = null,
+    /** Friends added by QR who aren't in this group yet. */
+    addableFriends: List<LinkedFriend> = emptyList(),
+    onLoadFriends: () -> Unit = {},
+    onAddFriendToGroup: ((LinkedFriend) -> Unit)? = null,
+    friendsMessage: String? = null,
 ) {
     var confirmingLeave by rememberSaveable { mutableStateOf(false) }
     var memberToRemoveId by rememberSaveable(group.id) { mutableStateOf<Long?>(null) }
@@ -141,6 +147,8 @@ fun SharedGroupPanel(
         }
 
         if (!group.isArchived) {
+            if (onAddFriendToGroup != null) AddFriendsSection(addableFriends, onLoadFriends, onAddFriendToGroup)
+            friendsMessage?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = WarmAmberLight) }
             InviteSection(invite, onCreateInvite, onShareInvite, onRevokeInvite, onResetInvite)
         } else {
             Text(stringResource(R.string.shared_group_copy_readonly), style = MaterialTheme.typography.bodyMedium)
@@ -241,6 +249,40 @@ fun SharedGroupPanel(
                 }
             },
         )
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun AddFriendsSection(
+    friends: List<LinkedFriend>,
+    onOpen: () -> Unit,
+    onAdd: (LinkedFriend) -> Unit,
+) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
+        PanelButton(
+            label = stringResource(R.string.friend_qr_add_to_group),
+            filled = false,
+            onClick = {
+                open = !open
+                if (open) onOpen()
+            },
+            modifier = Modifier.fillMaxWidth(),
+        )
+        if (open) {
+            if (friends.isEmpty()) {
+                Text(stringResource(R.string.friend_qr_none_to_add), style = MaterialTheme.typography.bodyMedium)
+            }
+            friends.forEach { friend ->
+                PanelButton(
+                    label = friend.displayName ?: stringResource(R.string.friend_qr_unnamed),
+                    filled = false,
+                    onClick = { onAdd(friend) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
     }
 }
 
