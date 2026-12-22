@@ -260,6 +260,7 @@ class AppSettings internal constructor(private val store: DataStore<Preferences>
         val AI_USAGE_DAY = stringPreferencesKey("ai_usage_day")
         val AI_USAGE_COUNT = intPreferencesKey("ai_usage_count")
         fun categoryPrefsKey(userId: String) = stringPreferencesKey("category_prefs_$userId")
+        val TUTORIAL_SEEN = booleanPreferencesKey("tutorial_seen")
         val ASK_BEFORE_DISCARDING = booleanPreferencesKey("ask_before_discarding")
         val SHARE_BILL_PHOTOS = booleanPreferencesKey("share_bill_photos")
         val INSTANT_MIC = booleanPreferencesKey("instant_mic")
