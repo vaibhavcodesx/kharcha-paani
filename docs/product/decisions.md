@@ -17,6 +17,7 @@ Source for the launch answers: `docs/audits/2026-11-17/OWNER-ANSWERS.md` (read-o
   free-plan fixes, small UX fixes, guest mode and listing, then budgets, tutorial, app lock only if tested by day ten.
   Currency and country are 1.9.0, built while the closed test runs. After India: US, UAE, Canada.
 - **2026-11-17. "AI" on ordinary screens;** Google and Groq stay named in the one-time notice and the privacy policy.
+- **2026-12-23. Groq reads with gpt-oss-20b first, qwen3.8-27b as backup;** same accuracy and speed in our test, about a fifth of the price, and a second free daily allowance.
 - **2026-11-17. Stay on the free Supabase plan:** photos about 200 KB with a per-user cap, a manual dump before every
   migration, a staging project.
 - **2026-11-17. One bot GitHub account for agents** (`vaibhavkp-bot`, collaborator with Write). Questions reach the owner as

@@ -1,6 +1,6 @@
 // deno test supabase/functions/gemini-proxy/groq_test.ts
-import { assertEquals } from "jsr:@std/assert@1.0.13";
-import { fromGroqChat, toGroqChat } from "./groq.ts";
+import { assert, assertEquals } from "jsr:@std/assert@1.0.13";
+import { askGroq, fromGroqChat, GROQ_MODELS, toGroqChat } from "./groq.ts";
 
 /** What the app sends for a typed line (GeminiRepository.jsonRequest). */
 const typedLine = JSON.stringify({
@@ -62,4 +62,38 @@ Deno.test("no answer means Gemini gets the request instead", () => {
   assertEquals(fromGroqChat(JSON.stringify({ choices: [] })), null);
   assertEquals(fromGroqChat(JSON.stringify({ choices: [{ message: { content: "" }, finish_reason: "stop" }] })), null);
   assertEquals(fromGroqChat(JSON.stringify({ choices: [{ message: { content: "<think>hmm</think>" }, finish_reason: "stop" }] })), null);
+});
+
+const answer = JSON.stringify({ choices: [{ message: { content: "{}" }, finish_reason: "stop" }] });
+
+function fakeGroq(statuses: number[]) {
+  const asked: string[] = [];
+  const send = ((_url: string, init: RequestInit) => {
+    asked.push(JSON.parse(init.body as string).model);
+    const status = statuses[asked.length - 1];
+    return Promise.resolve(new Response(status === 200 ? answer : "busy", { status }));
+  }) as typeof fetch;
+  return { asked, send };
+}
+
+Deno.test("the first Groq model that answers is the only one asked", async () => {
+  const { asked, send } = fakeGroq([200]);
+  assert(await askGroq(GROQ_MODELS["groq-qwen3.8-27b"], typedLine, "k", send));
+  assertEquals(asked, ["openai/gpt-oss-20b"]);
+});
+
+Deno.test("a used-up Groq model hands over to the backup", async () => {
+  const { asked, send } = fakeGroq([429, 200]);
+  assert(await askGroq(GROQ_MODELS["groq-qwen3.8-27b"], typedLine, "k", send));
+  assertEquals(asked, ["openai/gpt-oss-20b", "qwen/qwen3.8-27b"]);
+});
+
+Deno.test("when no Groq model answers, Gemini gets the line", async () => {
+  const { send } = fakeGroq([429, 500]);
+  assertEquals(await askGroq(GROQ_MODELS["groq-qwen3.8-27b"], typedLine, "k", send), null);
+});
+
+Deno.test("only gpt-oss is told to think less", () => {
+  assertEquals(toGroqChat(typedLine, "openai/gpt-oss-20b")!.reasoning_effort, "low");
+  assertEquals("reasoning_effort" in toGroqChat(typedLine, "qwen/qwen3.8-27b")!, false);
 });
