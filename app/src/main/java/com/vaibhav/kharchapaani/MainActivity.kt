@@ -121,6 +121,9 @@ import com.vaibhav.kharchapaani.ui.auth.AuthUiState
 import com.vaibhav.kharchapaani.ui.auth.AuthViewModel
 import com.vaibhav.kharchapaani.ui.auth.SignInScreen
 import com.vaibhav.kharchapaani.ui.components.AddFriendSheet
+import com.vaibhav.kharchapaani.ui.batch.BatchActions
+import com.vaibhav.kharchapaani.ui.batch.BatchChoices
+import com.vaibhav.kharchapaani.ui.batch.BatchSheet
 import com.vaibhav.kharchapaani.ui.components.ConfirmBottomSheet
 import com.vaibhav.kharchapaani.ui.components.CreateGroupSheet
 import com.vaibhav.kharchapaani.ui.components.GroupDetailSheet
@@ -571,6 +574,8 @@ fun SplitFlowApp(
 
     // Confirm Bottom Sheet State
     val isConfirmSheetOpen by viewModel.isConfirmSheetOpen.collectAsState()
+    // Several expenses read from one message, waiting to be checked and saved.
+    val batchState by viewModel.batch.state.collectAsStateWithLifecycle()
     val editingTxId by viewModel.editingTransactionId.collectAsState()
     val editingAddedBy by viewModel.editingAddedBy.collectAsState()
     val txType by viewModel.type.collectAsState()
@@ -852,14 +857,14 @@ fun SplitFlowApp(
             ReviewAfterSettlement(
                 moments = viewModel.reviewMoments,
                 enabled = !fullBackupBusy && !fullBackupExportOpen && fullBackupPreview == null && !fullBackupReadError &&
-                    !isConfirmSheetOpen && !isSettleUpOpen && !isIouOpen && !isImportStatementOpen &&
+                    !isConfirmSheetOpen && batchState == null && !isSettleUpOpen && !isIouOpen && !isImportStatementOpen &&
                     !isParsingStatement && !isParsing && !isCreateGroupOpen && !isAddFriendOpen &&
                     !isAccountSheetOpen && !isDeleteAccountOpen && !authUiState.isDeletingAccount &&
                     answeringSettlement == null && splitGroupPrompt == null && snackbarHostState.currentSnackbarData == null,
             )
             FlexibleUpdates(
                 enabled = !fullBackupBusy && !fullBackupExportOpen && fullBackupPreview == null && !fullBackupReadError &&
-                    !isConfirmSheetOpen && !isSettleUpOpen && !isIouOpen && !isImportStatementOpen &&
+                    !isConfirmSheetOpen && batchState == null && !isSettleUpOpen && !isIouOpen && !isImportStatementOpen &&
                     !isParsingStatement && !isParsing && !isCreateGroupOpen && !isAddFriendOpen &&
                     !isAccountSheetOpen && !isDeleteAccountOpen && !authUiState.isDeletingAccount &&
                     answeringSettlement == null && splitGroupPrompt == null &&
@@ -1077,6 +1082,30 @@ fun SplitFlowApp(
             }
         }
     }
+
+    val batchGroups by viewModel.groups.collectAsStateWithLifecycle()
+    val batchActions = remember(viewModel) {
+        BatchActions(
+            onChange = viewModel.batch::change,
+            onRemove = { viewModel.batch.remove(it) },
+            onAddFriend = viewModel::addBatchFriend,
+            onSave = viewModel::saveBatch,
+            onDismiss = viewModel::dismissBatch,
+            onSaveIntent = viewModel.batch::hold,
+        )
+    }
+    BatchSheet(
+        state = batchState,
+        choices = BatchChoices(
+            people = people,
+            groups = rawGroups.filterNot { it.isShared && it.isArchived },
+            members = batchGroups.associate { details -> details.group.id to details.members.map { it.id }.toSet() },
+            categoriesFor = { Categories.categoriesFor(it, categoryPrefs) },
+            paymentMethods = Categories.paymentMethods(categoryPrefs),
+        ),
+        actions = batchActions,
+        isSaving = Submit.SaveEntry in submitting,
+    )
 
     ConfirmBottomSheet(
         isOpen = isConfirmSheetOpen,

@@ -52,7 +52,8 @@ object MultiExpenseParser {
         "we", "it", "then", "and", "phir", "paid", "bill", "usse", "apne", "dosto", "dost", "friends", "friend", "family",
         "roommate", "roommates", "everyone", "sab", "the", "this", "that", "some", "all", "cash", "card", "upi", "gpay",
         "phonepe", "paytm", "swiggy", "zomato", "uber", "ola", "rapido", "amazon", "flipkart", "monday", "tuesday",
-        "wednesday", "thursday", "friday", "saturday", "sunday", "today", "yesterday",
+        "wednesday", "thursday", "friday", "saturday", "sunday", "today", "yesterday", "fees", "fee", "money", "amount",
+        "payment", "emi", "total", "order", "already",
     )
 
     private val FILLER = (
@@ -143,7 +144,12 @@ object MultiExpenseParser {
         }
         for (pattern in STRANGER_PAID) {
             val name = pattern.find(segment)?.groupValues?.get(1)
-            if (name != null && name.lowercase(Locale.ROOT) !in NOT_NAMES) return name
+            // "Rent paid 500" names no one: a word the app files under a category isn't a person.
+            if (name != null && name.lowercase(Locale.ROOT) !in NOT_NAMES &&
+                LocalHeuristicParser.parse(name).category == Categories.OTHER
+            ) {
+                return name
+            }
         }
         return null
     }
