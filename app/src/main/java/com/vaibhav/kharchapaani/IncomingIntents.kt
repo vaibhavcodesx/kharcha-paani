@@ -38,13 +38,16 @@ object IncomingIntents {
         data object QuickAdd : Route
         data object VoiceLog : Route
         data object ViewSplits : Route
+        /** Someone's friend link, waiting to be confirmed. */
+        data class Friend(val code: String) : Route
         /** [userId] is whose ledger [settlementId] is in; null from notifications posted before 1.5. */
         data class AnswerSettlement(val settlementId: Long?, val userId: String?) : Route
     }
 
     fun route(intent: Intent): Route? {
         val action = intent.action
-        if (action == Intent.ACTION_VIEW && intent.data?.scheme == InviteLink.SCHEME) {
+        if (action == Intent.ACTION_VIEW && isOurLink(intent.data)) {
+            InviteLink.parseFriend(intent.dataString.orEmpty())?.let { return Route.Friend(it) }
             // Public on purpose: invites arrive from WhatsApp and browsers. Nothing is joined until
             // the person confirms the preview.
             return Route.Join(intent.dataString.orEmpty())
@@ -71,6 +74,10 @@ object IncomingIntents {
             else -> null
         }
     }
+
+    private fun isOurLink(data: Uri?): Boolean =
+        data?.scheme == InviteLink.SCHEME ||
+            (data?.scheme == "https" && data.host == InviteLink.WEB_HOST && data.path == InviteLink.WEB_PATH)
 
     private fun stream(intent: Intent): Uri? {
         val uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {

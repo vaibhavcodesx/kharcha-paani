@@ -102,7 +102,7 @@ class SharedGroupUiTest {
         composeTestRule.onNodeWithText("3 of 20 used").assertDoesNotExist()
         composeTestRule.onNodeWithText("AB2C D3EF").assertIsDisplayed()
         composeTestRule.onNodeWithText("Share link").performClick()
-        assertEquals("kharchapaani://join/AB2CD3EF", shared)
+        assertEquals("https://vaibhavcodesx.github.io/kharcha-paani-site/join.html#AB2CD3EF", shared)
         composeTestRule.onNodeWithText("Leave group").assertIsEnabled()
         composeTestRule.onNodeWithText("Archive group").assertDoesNotExist()
         composeTestRule.onNodeWithContentDescription("Remove Bob").assertDoesNotExist()

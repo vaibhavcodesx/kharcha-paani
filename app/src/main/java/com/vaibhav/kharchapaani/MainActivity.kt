@@ -147,6 +147,8 @@ import com.vaibhav.kharchapaani.domain.GroupBalances
 import com.vaibhav.kharchapaani.ui.groups.SharedGroupPanel
 import com.vaibhav.kharchapaani.ui.groups.SharedGroupsController
 import com.vaibhav.kharchapaani.ui.groups.SharedGroupsViewModel
+import com.vaibhav.kharchapaani.ui.friends.FriendQrSheet
+import com.vaibhav.kharchapaani.ui.friends.FriendsController
 import com.vaibhav.kharchapaani.ui.components.IouSheet
 import com.vaibhav.kharchapaani.ui.components.AiNoticeSheet
 import com.vaibhav.kharchapaani.ui.components.PersonLedgerSheet
@@ -412,7 +414,7 @@ class MainActivity : ComponentActivity() {
                 }
                 LaunchedEffect(viewModel, queuedIntent) {
                     if (queuedIntent != null) {
-                        routeIntent(queuedIntent, viewModel, sharedGroups.controller, session.userId)
+                        routeIntent(queuedIntent, viewModel, sharedGroups.controller, sharedGroups.friends, session.userId)
                         onIntentHandled()
                     }
                 }
@@ -427,6 +429,7 @@ class MainActivity : ComponentActivity() {
                 SplitFlowApp(
                     viewModel = viewModel,
                     sharedGroups = sharedGroups.controller,
+                    friends = sharedGroups.friends,
                     selfProfileId = session.userId,
                     authUiState = authUiState,
                     onRetryProfile = { authViewModel?.retryProfileLoad() },
@@ -468,9 +471,13 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun routeIntent(intent: Intent, viewModel: MainViewModel, sharedGroups: SharedGroupsController, userId: String) {
+    private fun routeIntent(intent: Intent, viewModel: MainViewModel, sharedGroups: SharedGroupsController, friends: FriendsController, userId: String) {
         // What counts from where is decided in IncomingIntents; this only acts on it.
         when (val route = IncomingIntents.route(intent)) {
+            is IncomingIntents.Route.Friend -> {
+                viewModel.setTab(1)
+                friends.open(route.code)
+            }
             is IncomingIntents.Route.Join -> {
                 viewModel.setTab(1)
                 sharedGroups.openJoin(route.link)
@@ -545,6 +552,7 @@ private fun LoadingBrandMark() {
 fun SplitFlowApp(
     viewModel: MainViewModel,
     sharedGroups: SharedGroupsController,
+    friends: FriendsController,
     selfProfileId: String,
     authUiState: AuthUiState,
     onRetryProfile: () -> Unit,
@@ -651,6 +659,7 @@ fun SplitFlowApp(
     val statusMessage by viewModel.statusMessage.collectAsStateWithLifecycle()
 
     val sharedGroupsState by sharedGroups.state.collectAsStateWithLifecycle()
+    val friendsState by friends.state.collectAsStateWithLifecycle()
 
     val context = LocalContext.current
 
@@ -1443,6 +1452,10 @@ fun SplitFlowApp(
                 onShareInvite = { link -> shareInviteLink(context, group.name, link) },
                 onRevokeInvite = { sharedGroups.revokeInvite() },
                 onResetInvite = { sharedGroups.resetInvite(group) },
+                addableFriends = friendsState.friends.filter { friend -> details.members.none { it.profileId == friend.profileId } },
+                onLoadFriends = friends::refresh,
+                onAddFriendToGroup = { friends.addToGroup(group.remoteId, it) },
+                friendsMessage = friendsState.message.takeIf { !friendsState.isOpen },
                 onSetArchived = { sharedGroups.setArchived(group, it) },
                 onLeave = { sharedGroups.leaveGroup(group) { viewModel.dismissGroupDetail() } },
                 onRemoveMember = if (allowMemberRemoval) ({ profileId -> sharedGroups.removeMember(group, profileId) }) else null,
@@ -1494,6 +1507,19 @@ fun SplitFlowApp(
         },
         onDismiss = { viewModel.dismissAddFriend() },
         takenColours = phoneColours,
+        onUseQr = {
+            viewModel.dismissAddFriend()
+            friends.open()
+        },
+    )
+
+    FriendQrSheet(
+        state = friendsState,
+        onScanned = friends::onScanned,
+        onConfirmPending = friends::confirmPending,
+        onShare = { link -> shareFriendLink(context, link) },
+        onRemove = friends::remove,
+        onDismiss = friends::dismiss,
     )
 
     // Once, before the first thing goes to Gemini (plan T1.10).
@@ -1560,10 +1586,16 @@ fun SplitFlowApp(
     )
 }
 
-internal fun shareInviteLink(context: Context, groupName: String, link: String) {
+internal fun shareInviteLink(context: Context, groupName: String, link: String) =
+    shareText(context, context.getString(R.string.shell_copy_invite, groupName, link))
+
+private fun shareFriendLink(context: Context, link: String) =
+    shareText(context, context.getString(R.string.friend_qr_share_text, link))
+
+private fun shareText(context: Context, text: String) {
     val send = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
-        putExtra(Intent.EXTRA_TEXT, context.getString(R.string.shell_copy_invite, groupName, link))
+        putExtra(Intent.EXTRA_TEXT, text)
     }
     // The system chooser is nearly always there, but not on every stripped-down ROM.
     try {

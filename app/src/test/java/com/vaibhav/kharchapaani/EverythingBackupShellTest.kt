@@ -105,7 +105,7 @@ class EverythingBackupShellTest {
 
     @Test fun `settings opens full export warning and cancelling leaves real ledger untouched`() {
         compose.setContent { SplitFlowTheme {
-            SplitFlowApp(viewModel, groups.controller, userId,
+            SplitFlowApp(viewModel, groups.controller, groups.friends, userId,
                 AuthUiState(authState = AuthState.SignedOut), onRetryProfile = {},
                 onSaveProfile = { _, _ -> }, onSignOut = {}, isLocal = true)
         } }

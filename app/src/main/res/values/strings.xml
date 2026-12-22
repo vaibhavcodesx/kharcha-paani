@@ -358,6 +358,27 @@
         <item quantity="other">%1$d subscriptions</item>
     </plurals>
     <!-- Additional screen strings. -->
+    <string name="friend_qr_entry">Use a QR code instead</string>
+    <string name="friend_qr_title">Add a friend by QR</string>
+    <string name="friend_qr_supporting">Show this to your friend, or scan theirs. You\'ll be on each other\'s list, and can put each other straight into a group.</string>
+    <string name="friend_qr_pending">Someone sent you their friend link. Add them only if you know who it came from: you\'ll each be able to add the other to groups.</string>
+    <string name="friend_qr_confirm">Add as friend</string>
+    <string name="friend_qr_scan">Scan their QR</string>
+    <string name="friend_qr_wait">One moment</string>
+    <string name="friend_qr_share">Send my link instead</string>
+    <string name="friend_qr_share_text">Add me on Kharcha Paani: %1$s (works for 24 hours)</string>
+    <string name="friend_qr_description">My friend QR code</string>
+    <string name="friend_qr_list">ADDED BY QR</string>
+    <string name="friend_qr_remove">Unlink</string>
+    <string name="friend_qr_unnamed">Friend</string>
+    <string name="friend_qr_added">%1$s is on your friend list.</string>
+    <string name="friend_qr_in_group">%1$s is in the group now.</string>
+    <string name="friend_qr_expired">That code doesn\'t work. Ask them to open their QR again.</string>
+    <string name="friend_qr_not_one">That isn\'t a friend code.</string>
+    <string name="friend_qr_needs_account">Sign in to add friends by QR.</string>
+    <string name="friend_qr_permission_reason">The camera reads your friend\'s QR code. Nothing is photographed or saved.</string>
+    <string name="friend_qr_add_to_group">Add a friend</string>
+    <string name="friend_qr_none_to_add">No one to add yet. Friends you add by QR show up here.</string>
     <string name="friend_form_add">Add friend</string>
     <string name="friend_form_disabled">Type their name</string>
     <string name="friend_form_title">Add a friend</string>

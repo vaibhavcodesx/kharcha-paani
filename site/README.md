@@ -34,6 +34,17 @@ directly. It is the page a "Split by items" link opens (docs/designs/split-by-it
 https://vaibhavcodesx.github.io/kharcha-paani-site/split.html. After changing its arithmetic, run
 `node scripts/check_split_page.mjs`.
 
+## Invite and friend links
+
+`join.html` is hand-written, like `split.html`: copy it into `kharcha-paani-site` beside the others. Publish it
+**before** people get a build that shares these links, or they open a missing page.
+
+For a tapped link to open the app without stopping at that page, Android needs `root/.well-known/assetlinks.json`
+at the root of the domain, which is a different repository from the one above: create a public repository named
+`vaibhavcodesx.github.io`, copy the contents of `site/root/` into it (including the empty `.nojekyll`, without
+which GitHub Pages hides `.well-known`), and push. The fingerprint in the file is the release signing
+certificate's; a Play-signed build has a second one (Play Console -> App integrity) to add to the list.
+
 ## After a change
 
 Edit `docs/legal/*.md`, run `python scripts/legal_site.py`, copy the HTML into the

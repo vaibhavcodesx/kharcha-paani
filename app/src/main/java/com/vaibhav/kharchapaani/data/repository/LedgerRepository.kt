@@ -707,6 +707,19 @@ class LedgerRepository(
     }
 
     /**
+     * A friend made by QR or link. Kept as an ordinary local friend (no profile id), so expenses with
+     * them save and back up like anyone else's. Does nothing if they are already on this phone.
+     */
+    suspend fun addLinkedFriend(profileId: String, name: String) {
+        if (db.groupSyncDao().personByProfileId(profileId) != null) return
+        try {
+            addPerson(name, PersonColours.stable(profileId))
+        } catch (e: DuplicateFriendException) {
+            // Already added by that name.
+        }
+    }
+
+    /**
      * Separates any two people on this phone who ended up wearing the same colour.
      *
      * Colours were picked once, at insert, against nobody — so two people could hold the same one
