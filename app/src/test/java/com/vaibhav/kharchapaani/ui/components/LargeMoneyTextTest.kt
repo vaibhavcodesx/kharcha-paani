@@ -29,6 +29,8 @@ import com.vaibhav.kharchapaani.ui.screens.HomeScreen
 import com.vaibhav.kharchapaani.ui.theme.SplitFlowTheme
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import com.vaibhav.kharchapaani.ui.theme.MoneyText
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -99,21 +101,7 @@ class LargeMoneyTextTest {
                         assertFalse("$visibleAmount clipped at $screen and $scale", layouts.single().hasVisualOverflow)
                         continue
                     }
-                    val digits = compose.onAllNodes(
-                        hasAnyAncestor(hasContentDescription(visibleAmount)) and textLayouts,
-                        useUnmergedTree = true,
-                    ).assertCountEquals(visibleAmount.length)
-                    visibleAmount.indices.forEach { index ->
-                        val layouts = mutableListOf<TextLayoutResult>()
-                        digits[index].assertIsDisplayed().performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-                        val digit = layouts.single()
-                        assertEquals(visibleAmount[index].toString(), digit.layoutInput.text.text)
-                        assertFalse(
-                            "$visibleAmount clipped at $screen and $scale: '${visibleAmount[index]}' got ${digit.size}, " +
-                                "needs ${digit.multiParagraph.width} x ${digit.multiParagraph.height}, ${digit.lineCount} lines, ${digit.layoutInput.constraints}",
-                            digit.hasVisualOverflow,
-                        )
-                    }
+                    assertEquals("$visibleAmount clipped at $screen and $scale", "", clippedCharacters(visibleAmount))
                 }
             }
         }
@@ -151,6 +139,40 @@ class LargeMoneyTextTest {
                 assertFalse("day-strip amount clipped at $screen and $scale", dayLayouts.single().hasVisualOverflow)
             }
         }
+    }
+
+    /** The check below has to be able to fail: a rolling number with no room must be reported. */
+    @Test
+    fun `a squeezed rolling number counts as clipped`() {
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            SplitFlowTheme {
+                Box(Modifier.width(60.dp)) { AnimatedRollingNumber(targetValue = spent, style = MoneyText.hero, wholeRupees = true) }
+            }
+        }
+        compose.mainClock.advanceTimeBy(900)
+        assertNotEquals("", clippedCharacters(Money.format(spent)))
+    }
+
+    /**
+     * The characters of a rolling number that don't fit their own box. `hasVisualOverflow` can't be
+     * used for these: a lone character's layout result is as wide as the space it was offered.
+     */
+    private fun clippedCharacters(amount: String): String {
+        val digits = compose.onAllNodes(
+            hasAnyAncestor(hasContentDescription(amount)) and SemanticsMatcher.keyIsDefined(SemanticsActions.GetTextLayoutResult),
+            useUnmergedTree = true,
+        ).assertCountEquals(amount.length)
+        return amount.indices.filter { index ->
+            val layouts = mutableListOf<TextLayoutResult>()
+            digits[index].performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+            val text = layouts.single()
+            assertEquals(amount[index].toString(), text.layoutInput.text.text)
+            val node = digits[index].fetchSemanticsNode()
+            val glyph = text.multiParagraph.getLineRight(0) - text.multiParagraph.getLineLeft(0)
+            text.lineCount != 1 || glyph > text.size.width + 1 || text.multiParagraph.height > text.size.height + 1 ||
+                node.boundsInRoot.width < node.size.width - 1
+        }.map { amount[it] }.joinToString("")
     }
 
     private fun resize(screen: Dp, scale: Float) {
