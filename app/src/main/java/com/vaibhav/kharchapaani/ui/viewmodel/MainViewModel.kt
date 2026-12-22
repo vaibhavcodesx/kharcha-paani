@@ -1220,13 +1220,14 @@ class MainViewModel(
                 val paise = amounts[person.id] ?: 0L
                 if (paise <= 0L) continue
                 val known = person.ledgerId
+                val ledgerName = person.ledgerName ?: person.name
                 val ledgerId = when {
                     person.isHost -> -1L
                     known != null && _shares.value.any { it.personId == known } -> known
-                    else -> _shares.value.firstOrNull { it.personId != -1L && it.personName.equals(person.name, ignoreCase = true) }?.personId
-                        ?: people.value.firstOrNull { it.name.equals(person.name, ignoreCase = true) }?.id
-                        ?: newFriendFor(person.name).also { id ->
-                            added += ShareInput(personId = id, personName = person.name, isGuest = isSharedGroup(_groupId.value))
+                    else -> _shares.value.firstOrNull { it.personId != -1L && it.personName.equals(ledgerName, ignoreCase = true) }?.personId
+                        ?: people.value.firstOrNull { it.name.equals(ledgerName, ignoreCase = true) }?.id
+                        ?: newFriendFor(ledgerName).also { id ->
+                            added += ShareInput(personId = id, personName = ledgerName, isGuest = isSharedGroup(_groupId.value))
                         }
                 }
                 owed[ledgerId] = (owed[ledgerId] ?: 0L) + paise
@@ -3340,7 +3341,7 @@ class MainViewModel(
     private suspend fun fullTargetAvailable(backup: EverythingBackup): Boolean = withContext(Dispatchers.IO) {
         if (!isLocal || LedgerMode(getApplication()).guestOrNull()?.id != userId) return@withContext false
         val tables = listOf("people", "groups", "group_members", "transactions", "splits", "split_shares",
-            "settlements", "subscriptions", "payment_asks", "receipts", "sync_meta", "pending_remote_deletes")
+            "settlements", "subscriptions", "payment_asks", "receipts", "budgets", "sync_meta", "pending_remote_deletes")
         val empty = db.withTransaction {
             tables.all { table -> db.openHelper.writableDatabase.query("SELECT EXISTS(SELECT 1 FROM `$table` LIMIT 1)").use {
                 check(it.moveToFirst()); it.getInt(0) == 0

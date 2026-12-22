@@ -335,3 +335,18 @@ data class ReceiptEntity(
     /** Where a later cloud phase stores it; null while photos stay on the phone. */
     val remotePath: String? = null,
 )
+
+/**
+ * A monthly limit for one expense category (docs/designs/budgets.md). No row means no budget.
+ * Phone-only: never synced. [TOTAL] is the whole month's limit.
+ */
+@Entity(tableName = "budgets")
+data class BudgetEntity(
+    @PrimaryKey val category: String,
+    val amount: Double,
+    val updatedAt: Long = System.currentTimeMillis(),
+) {
+    companion object {
+        const val TOTAL = "__total__"
+    }
+}
