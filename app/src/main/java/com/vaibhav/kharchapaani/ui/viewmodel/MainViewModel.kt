@@ -962,6 +962,18 @@ class MainViewModel(
         _captureFocusRequested.value = false
     }
 
+    // Any app can share text to us, so it waits in the capture line for the person to send it.
+    private val _sharedText = MutableStateFlow<String?>(null)
+    val sharedText: StateFlow<String?> = _sharedText.asStateFlow()
+
+    fun offerSharedText(text: String) {
+        _sharedText.value = text.trim().take(MAX_SHARED_TEXT).ifEmpty { null }
+    }
+
+    fun onSharedTextShown() {
+        _sharedText.value = null
+    }
+
     private val _editingTransactionId = MutableStateFlow<Long?>(null)
     val editingTransactionId: StateFlow<Long?> = _editingTransactionId.asStateFlow()
 
@@ -3550,6 +3562,9 @@ class MainViewModel(
     companion object {
         /** A year of a busy ledger is well under 1 MB of JSON; this is generous and still bounded. */
         const val BACKUP_MAX_BYTES = 16 * 1024 * 1024
+
+        /** Far more than any payment SMS; stops another app filling the capture line with a novel. */
+        private const val MAX_SHARED_TEXT = 2_000
 
         /** How long "Turn on AI" waits for the choice to be saved before giving up quietly. */
         const val AI_ON_WAIT_MS = 3_000L

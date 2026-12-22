@@ -433,7 +433,10 @@ class MainActivity : ComponentActivity() {
             // A bank or UPI statement.
             is IncomingIntents.Route.SharedPdf -> viewModel.handleSharedPdfUri(this, route.uri)
             // An SMS, a WhatsApp payment message.
-            is IncomingIntents.Route.SharedText -> viewModel.parseInputText(route.text)
+            is IncomingIntents.Route.SharedText -> {
+                viewModel.setTab(0)
+                viewModel.offerSharedText(route.text)
+            }
             // The bar looks like Home's "What did you spend on?" line, so that is where it lands, with
             // the keyboard up: type "chai 40" and go. (It used to open the empty New entry form.)
             IncomingIntents.Route.QuickAdd -> {
@@ -565,6 +568,7 @@ fun SplitFlowApp(
     val isParsing by viewModel.isParsing.collectAsStateWithLifecycle()
     val voiceCaptureRequested by viewModel.voiceCaptureRequested.collectAsStateWithLifecycle()
     val captureFocusRequested by viewModel.captureFocusRequested.collectAsStateWithLifecycle()
+    val sharedText by viewModel.sharedText.collectAsStateWithLifecycle()
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val selectedFilter by viewModel.selectedFilter.collectAsStateWithLifecycle()
     // Several expenses read from one message, waiting to be checked and saved.
@@ -772,6 +776,8 @@ fun SplitFlowApp(
                             aiEnabled = viewModel.aiAvailable && aiEnabled,
                             focusCapture = captureFocusRequested,
                             onCaptureFocused = viewModel::onCaptureFocused,
+                            sharedText = sharedText,
+                            onSharedTextShown = viewModel::onSharedTextShown,
                             onParseAudio = viewModel::parseVoiceAudio,
                             friendNames = viewModel::friendNames,
                             voiceToAiAllowed = { viewModel.voiceToAiAllowed },

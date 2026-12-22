@@ -114,6 +114,9 @@ fun CaptureCard(
     focusCapture: Boolean = false,
     onCaptureFocused: () -> Unit = {},
     onCaptureFailed: (String) -> Unit = {},
+    // Text another app shared to us. It only fills the line: nothing is read until Log is tapped.
+    sharedText: String? = null,
+    onSharedTextShown: () -> Unit = {},
 ) {
     var input by rememberSaveable { mutableStateOf("") }
     val context = LocalContext.current
@@ -152,6 +155,13 @@ fun CaptureCard(
             focusRequester.requestFocus()
             keyboard?.show()
             onCaptureFocused()
+        }
+    }
+    LaunchedEffect(sharedText) {
+        if (sharedText != null) {
+            input = sharedText
+            bringIntoView.bringIntoView()
+            onSharedTextShown()
         }
     }
     LaunchedEffect(startVoiceCapture) {

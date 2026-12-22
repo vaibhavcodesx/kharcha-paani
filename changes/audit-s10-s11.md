@@ -1,0 +1,2 @@
+- Text shared from another app now waits in the capture line until you tap Log.
+- Release builds no longer write parts of an AI reply to the phone log.
