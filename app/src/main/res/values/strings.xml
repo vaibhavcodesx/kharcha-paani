@@ -757,8 +757,8 @@
     <string name="ai_display_answermessageresource_needssignin">Sign out and back in to use AI answers again.</string>
     <string name="ai_display_notice_got_it">Got it</string>
     <string name="ai_display_notice_manual">Type it myself</string>
-    <string name="ai_display_notice_title">Groq reads typed quick adds, and Google Gemini reads bills, statements and voice</string>
-    <string name="ai_display_notice_body">That\'s how the app fills in amounts for you. Groq doesn\'t use what it reads to train its models. While Kharcha Paani is free, Google may use what\'s sent to improve Gemini, and its reviewers may see it. It\'s never shown to other users, and we never sell your data. Prefer not to? Type entries yourself: everything else works the same.</string>
+    <string name="ai_display_notice_title">Sarvam hears voice entries, Groq reads quick adds, and Google Gemini reads bills and statements</string>
+    <string name="ai_display_notice_body">That\'s how the app fills in amounts for you. Groq doesn\'t use what it reads to train its models. If Sarvam or Groq can\'t answer, Google Gemini does. While Kharcha Paani is free, Google may use what\'s sent to improve Gemini, and its reviewers may see it. It\'s never shown to other users, and we never sell your data. Prefer not to? Type entries yourself: everything else works the same.</string>
     <string name="ai_display_quickadd_offline">You\'re offline, so this is a best guess from your words. Check it before saving.</string>
     <string name="ai_display_quickadd_ratelimited">The AI is busy right now, so this is a best guess from your words. Check it before saving.</string>
     <string name="ai_display_quickadd_keyrefused">The AI isn\'t available in this copy, so this is a best guess from your words. Check it before saving.</string>
