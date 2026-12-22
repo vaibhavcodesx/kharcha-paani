@@ -18,6 +18,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -166,6 +167,21 @@ class MultiExpenseFlowTest {
         // 166.66 or .67 is mine, depending on who gets the spare paisa.
         val said = viewModel.statusMessage.value!!
         assertTrue(said, said.startsWith("Food is over its budget by ₹16.6"))
+    }
+
+    @Test
+    fun `a line in a friend's history opens that expense`() = runBlocking {
+        read()
+        aiMayAnswer.countDown()
+        until { viewModel.batch.state.value?.improving == false }
+        viewModel.saveBatch()
+        until { viewModel.batch.state.value == null }
+        val line = viewModel.getPersonLedgerFlow(1).first().first { it.title == "Hotel" }
+
+        viewModel.openExpenseFromLedger(line.transactionId!!)
+        until { viewModel.isConfirmSheetOpen.value }
+
+        assertEquals("Hotel", viewModel.merchant.value)
     }
 
     @Test

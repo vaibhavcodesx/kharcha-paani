@@ -1,5 +1,7 @@
 package com.vaibhav.kharchapaani.ui.components
 
+import androidx.compose.ui.platform.testTag
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -47,10 +49,11 @@ fun PersonLedgerSheet(
     person: PersonEntity?,
     ledgerItems: List<PersonLedgerItem>?,
     onSettleUp: (PersonEntity) -> Unit,
-    onDismiss: () -> Unit
+    onDismiss: () -> Unit,
+    onOpenExpense: (transactionId: Long) -> Unit,
 ) {
     if (person == null) return
-    KpModalSheet(onDismiss = onDismiss) { PersonLedgerContent(person, ledgerItems, onSettleUp) }
+    KpModalSheet(onDismiss = onDismiss) { PersonLedgerContent(person, ledgerItems, onSettleUp, onOpenExpense = onOpenExpense) }
 }
 
 /** Everything between you and one friend: where it stands now, then every split and settlement. */
@@ -60,6 +63,7 @@ fun PersonLedgerContent(
     ledgerItems: List<PersonLedgerItem>?,
     onSettleUp: (PersonEntity) -> Unit,
     modifier: Modifier = Modifier,
+    onOpenExpense: (transactionId: Long) -> Unit = {},
 ) {
     val dateFormat = remember { SimpleDateFormat("d MMM yyyy", Locale.getDefault()) }
     val net = ledgerItems?.sumOf { it.netChange } ?: 0.0
@@ -111,6 +115,7 @@ fun PersonLedgerContent(
             }
 
             itemsIndexed(ledgerItems, key = { _, item -> item.id }) { index, item ->
+            val open = item.transactionId?.let { id -> Modifier.clickable { onOpenExpense(id) } } ?: Modifier
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
@@ -119,6 +124,8 @@ fun PersonLedgerContent(
                     .heightIn(min = 64.dp)
                     .clip(RowPosition.of(index, ledgerItems.size).shape)
                     .background(CharcoalCard)
+                    .then(open)
+                    .testTag("ledger_line_${item.id}")
                     .semantics(mergeDescendants = true) {}
                     .padding(horizontal = Spacing.l, vertical = Spacing.m),
             ) {

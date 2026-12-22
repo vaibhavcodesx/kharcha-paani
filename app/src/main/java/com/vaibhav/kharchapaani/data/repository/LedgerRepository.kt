@@ -249,7 +249,8 @@ class LedgerRepository(
                         },
                         amount = entry.amount,
                         netChange = entry.netChange,
-                        isSettlement = false
+                        isSettlement = false,
+                        transactionId = tx.id,
                     )
                 }
                 is BalanceEntry.Guest -> {
@@ -262,7 +263,8 @@ class LedgerRepository(
                         subtitle = label(R.string.ledger_description_guest, Money.format(entry.amount)),
                         amount = entry.amount,
                         netChange = entry.netChange,
-                        isSettlement = false
+                        isSettlement = false,
+                        transactionId = tx.id,
                     )
                 }
                 is BalanceEntry.Payment -> {
