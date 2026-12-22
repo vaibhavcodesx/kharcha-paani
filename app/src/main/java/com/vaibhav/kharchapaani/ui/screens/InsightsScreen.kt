@@ -2,6 +2,8 @@ package com.vaibhav.kharchapaani.ui.screens
 
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import com.vaibhav.kharchapaani.ui.components.BudgetProgress
+import com.vaibhav.kharchapaani.domain.BudgetLine
 import com.vaibhav.kharchapaani.domain.AskState
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
@@ -140,6 +142,8 @@ fun InsightsScreen(
     month: YearMonth = YearMonth.from(today),
     earliestMonth: YearMonth = month,
     onMonthChange: (YearMonth) -> Unit = {},
+    /** This month's budgets; past months don't show them. */
+    budgets: List<BudgetLine> = emptyList(),
 ) {
     val isThisMonth = month == YearMonth.from(today)
     // A category opened in one month closes when the month changes.
@@ -186,6 +190,9 @@ fun InsightsScreen(
                 emptyText = if (isThisMonth) stringResource(R.string.insights_empty_month) else stringResource(R.string.insights_empty_past, MonthNames.short(month, today)),
                 modifier = Modifier.padding(top = Spacing.xl),
             )
+        }
+        if (isThisMonth && budgets.isNotEmpty()) item(key = "budgets") {
+            BudgetProgress(budgets, Modifier.padding(top = Spacing.xxl))
         }
         item(key = "ring") {
             // Insights had no chart at all — only flat bars, while the app's one donut sat on the

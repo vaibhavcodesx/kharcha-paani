@@ -2,6 +2,8 @@ package com.vaibhav.kharchapaani.ui.viewmodel
 
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ensureActive
+import com.vaibhav.kharchapaani.data.db.entity.BudgetEntity
+import com.vaibhav.kharchapaani.domain.BudgetLine
 import com.vaibhav.kharchapaani.diagnostics.CrashReporting
 import com.vaibhav.kharchapaani.ui.format.receiptNoticeResource
 import com.vaibhav.kharchapaani.ui.format.quickAddNoticeResource
@@ -614,6 +616,34 @@ class MainViewModel(
     fun setBudget(category: String, amount: Double?) {
         if (fullBackupBlocksActions()) return
         viewModelScope.launch { ledgerRepo.setBudget(category, amount) }
+    }
+
+    /** This month against each budget, the closest to its limit first. */
+    val budgetLines: StateFlow<List<BudgetLine>> by lazy {
+        combine(ledgerRepo.budgets, ledgerRepo.monthlyAnalytics, categoryPrefs) { rows, month, prefs ->
+            budgetLinesOf(rows, month, prefs)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+    }
+
+    private fun budgetLinesOf(rows: List<BudgetEntity>, month: MonthlyAnalytics, prefs: CategoryPrefs) =
+        BudgetLine.lines(rows.associate { it.category to it.amount }, month, Categories.defaultExpense + prefs.customExpense)
+
+    /** Read fresh from the database, to compare before and after a save. Empty when no budget is set. */
+    private suspend fun budgetSnapshot(): List<BudgetLine> {
+        val rows = ledgerRepo.budgetsNow()
+        return if (rows.isEmpty()) emptyList() else budgetLinesOf(rows, ledgerRepo.monthlyAnalytics.first(), categoryPrefs.value)
+    }
+
+    /** One quiet message when a save takes a budget past 80 percent, or past the limit. */
+    private suspend fun warnIfBudgetCrossed(before: List<BudgetLine>) {
+        if (before.isEmpty()) return
+        val line = BudgetLine.crossed(before, budgetSnapshot()) ?: return
+        _statusMessage.value = when {
+            line.level == BudgetLine.Level.Over && line.isTotal -> uiText(R.string.budgets_total_over_message, Money.format(line.overBy))
+            line.level == BudgetLine.Level.Over -> uiText(R.string.budgets_over_message, line.category, Money.format(line.overBy))
+            line.isTotal -> uiText(R.string.budgets_total_close_message, line.percent)
+            else -> uiText(R.string.budgets_close_message, line.category, line.percent)
+        }
     }
 
     val monthlyAnalytics: StateFlow<MonthlyAnalytics> = ledgerRepo.monthlyAnalytics
@@ -1678,8 +1708,12 @@ class MainViewModel(
         val rows = state.cards.map { EntryBatch.toSave(it, known, allGroups) }
         submissions.launch(Submit.SaveEntry) {
             if (fullBackupBlocksActions()) return@launch
+            var budgetsBefore = emptyList<BudgetLine>()
             try {
-                ledgerRepo.saveEntries(rows)
+                withContext(Dispatchers.IO) {
+                    budgetsBefore = budgetSnapshot()
+                    ledgerRepo.saveEntries(rows)
+                }
             } catch (e: ArchivedGroupException) {
                 _statusMessage.value = archivedMessage(e)
                 return@launch
@@ -1688,6 +1722,7 @@ class MainViewModel(
             rows.lastOrNull()?.let { rememberEntryChoices(it.transaction) }
             _moneyConfirmations.tryEmit(Unit)
             SplitFlowWidgetProvider.notifyWidgetUpdate(getApplication())
+            warnIfBudgetCrossed(budgetsBefore)
         }
     }
 
@@ -2336,26 +2371,27 @@ class MainViewModel(
             // A photo still being written goes with the expense rather than being dropped.
             billPhotoJob?.join()
             val editingId = tx.id.takeIf { it != 0L }
+            var budgetsBefore = emptyList<BudgetLine>()
+            val payer = _paidByPersonId.value
+            val splitType = _splitMode.value.name.lowercase(Locale.getDefault())
             val savedId = try {
                 if (editingId != null) {
-                    val result = ledgerRepo.updateTransactionWithSplits(
-                        tx = tx,
-                        paidByPersonId = _paidByPersonId.value,
-                        shares = splitShareEntities,
-                        splitType = _splitMode.value.name.lowercase(Locale.getDefault())
-                    )
+                    // Read and write in one background step: hopping back to the screen's thread
+                    // between them would hold up the save.
+                    val result = withContext(Dispatchers.IO) {
+                        budgetsBefore = budgetSnapshot()
+                        ledgerRepo.updateTransactionWithSplits(tx = tx, paidByPersonId = payer, shares = splitShareEntities, splitType = splitType)
+                    }
                     if (result != ExpenseWriteResult.Applied) {
                         showExpenseWriteRefusal(result)
                         return@launch
                     }
                     editingId
                 } else {
-                    ledgerRepo.saveTransactionWithSplits(
-                        tx = tx,
-                        paidByPersonId = _paidByPersonId.value,
-                        shares = splitShareEntities,
-                        splitType = _splitMode.value.name.lowercase(Locale.getDefault())
-                    )
+                    withContext(Dispatchers.IO) {
+                        budgetsBefore = budgetSnapshot()
+                        ledgerRepo.saveTransactionWithSplits(tx = tx, paidByPersonId = payer, shares = splitShareEntities, splitType = splitType)
+                    }
                 }
             } catch (e: ArchivedGroupException) {
                 _statusMessage.value = archivedMessage(e)
@@ -2368,6 +2404,7 @@ class MainViewModel(
             _isConfirmSheetOpen.value = false
             _moneyConfirmations.tryEmit(Unit)
             SplitFlowWidgetProvider.notifyWidgetUpdate(getApplication())
+            warnIfBudgetCrossed(budgetsBefore)
         }
     }
 

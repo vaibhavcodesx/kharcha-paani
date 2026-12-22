@@ -105,6 +105,16 @@ object KpIcons {
         line("M6.5 6.5l11 11M17.5 6.5l-11 11")
     }
 
+    val NearLimit = kpIcon("NearLimit") {
+        line("M12 4.5L20.5 19h-17z")
+        line("M12 10v4M12 16.5v.5")
+    }
+
+    val OverLimit = kpIcon("OverLimit") {
+        line("M3.5 12a8.5 8.5 0 1 0 17 0a8.5 8.5 0 1 0-17 0z")
+        line("M12 7.5v5.5M12 16v.5")
+    }
+
     val Check = kpIcon("Check") {
         line("M5 12.5l4.5 4.5L19 7.5", width = 2.25f)
     }

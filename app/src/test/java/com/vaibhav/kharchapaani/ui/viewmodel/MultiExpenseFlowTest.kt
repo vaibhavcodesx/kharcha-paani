@@ -33,6 +33,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -150,6 +151,21 @@ class MultiExpenseFlowTest {
         assertEquals(listOf(500.0, 50.0), rows.map { it.amount })
         assertEquals(listOf(true, true), rows.map { it.isSplit })
         assertEquals(550.0, db.splitDao().getAllSplitSharesDirect().sumOf { it.shareAmount }, 0.001)
+    }
+
+    @Test
+    fun `saving past a budget says so`() = runBlocking {
+        db.budgetDao().put(com.vaibhav.kharchapaani.data.db.entity.BudgetEntity("Food", 150.0))
+        read()
+        aiMayAnswer.countDown()
+        until { viewModel.batch.state.value?.improving == false }
+
+        viewModel.saveBatch() // my share of the meal is a third of 500
+        until { viewModel.statusMessage.value?.contains("budget") == true }
+
+        // 166.66 or .67 is mine, depending on who gets the spare paisa.
+        val said = viewModel.statusMessage.value!!
+        assertTrue(said, said.startsWith("Food is over its budget by ₹16.6"))
     }
 
     @Test
